@@ -23,6 +23,9 @@ class AuditAction(StrEnum):
     ADMIN_LOGIN_SUCCEEDED = "admin.login.succeeded"
     ADMIN_LOGIN_FAILED = "admin.login.failed"
     ADMIN_LOGOUT = "admin.logout"
+    CLIENT_CREATED = "client.created"
+    CLIENT_UPDATED = "client.updated"
+    CLIENT_STATUS_CHANGED = "client.status_changed"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

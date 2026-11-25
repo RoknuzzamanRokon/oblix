@@ -39,8 +39,14 @@ Map of modules and important files. Updated with every task.
 | `app/services/audit_service.py` | `record()` (joins caller transaction), `AuditAction`, metadata sanitizer |
 | `app/repositories/audit_repository.py` | Filtered, paginated audit search |
 | `app/api/v1/admin/audit.py` | `GET /admin/audit-logs` (audit.read) |
-| `app/schemas/common.py` | `Page[T]`, `PageParams` |
+| `app/schemas/common.py` | `Page[T]`, `PageParams`, `UpperCode`, `Name` |
 | `app/schemas/audit.py` | `AuditLogOut` |
+| `app/db/models/client.py` | `Client` (code immutable, status active/suspended/disabled) |
+| `app/repositories/client_repository.py` | Client search (escaped `icontains`), lookups |
+| `app/services/client_service.py` | Create / update / status with audit |
+| `app/services/changes.py` | `apply_changes()` — PATCH helper returning a from/to diff for audit |
+| `app/schemas/client.py` | Client request/response models |
+| `app/api/v1/admin/clients.py` | `GET/POST /admin/clients`, `GET/PATCH /admin/clients/{id}` |
 | `app/cli.py` | Management CLI: `sync-rbac`, `create-admin` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -54,7 +60,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
 | `tests/helpers.py` | `make_admin()`, `login()` test helpers |
 | `tests/` | Pytest suite |

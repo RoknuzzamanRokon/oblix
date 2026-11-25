@@ -8,3 +8,14 @@ from enum import StrEnum
 class AdminStatus(StrEnum):
     ACTIVE = "active"
     DISABLED = "disabled"
+
+
+class ClientStatus(StrEnum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+    DISABLED = "disabled"
+
+
+class SupplierStatus(StrEnum):
+    ACTIVE = "active"
+    DISABLED = "disabled"
