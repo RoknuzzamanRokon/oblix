@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -20,3 +21,40 @@ class ClientMe(BaseModel):
     client_name: str
     environment: str
     token: ClientTokenInfo
+
+
+class ConnectionInfo(BaseModel):
+    """Safe metadata about a connection. Never includes URLs or credentials."""
+
+    supplier: str
+    supplier_name: str
+    profile_code: str
+    profile_name: str
+    environment: str
+    is_default: bool
+    selected: bool
+    operations: list[str]
+
+
+class ConnectionList(BaseModel):
+    client_code: str
+    environment: str
+    connections: list[ConnectionInfo]
+
+
+class OperationMeta(BaseModel):
+    request_id: str | None
+    latency_ms: int
+    attempts: int
+    supplier_status: int | None
+    idempotent_replay: bool = False
+
+
+class OperationResponse(BaseModel):
+    success: bool = True
+    supplier: str
+    operation: str
+    environment: str
+    profile_code: str
+    data: Any
+    meta: OperationMeta

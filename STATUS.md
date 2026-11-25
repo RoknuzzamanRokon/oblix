@@ -22,14 +22,15 @@ Last updated: 2026-11-25
 - T17 Adapter framework — contracts (auth types, required credentials, operations), `ResolvedConnection`, auth strategies incl. cached OAuth2, base adapter with passthrough + safe error mapping, registry, `GET /admin/adapters` (170 tests)
 - T18 Endpoint + auth config — profile `base_url`, endpoint overrides, auth config per adapter contract (no secrets), OAuth2 token endpoint, SSRF validation of every URL/path, readiness report, required/missing credentials (189 tests)
 - T19 Resolver + executor — client-scoped resolution (scope, supplier status, env from token, capability), decrypt only required keys, SSRF-guarded HTTPX client with idempotent-only retries, sanitized errors (203 tests)
+- T20 Client connection APIs — `GET /client/connections`, `GET /client/connections/{supplier}`, `POST /connections/{supplier}/{operation}` with normalized envelope, scope checks, body-size limit, booking/cancel `Idempotency-Key` (210 tests)
 
 ## In progress
 - —
 
 ## Next
-- T20 Client connection APIs
 - T21 Mock supplier + E2E isolation tests
 - T22 Connection test endpoint + logs
+- T23 First real supplier adapter (TBO)
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -56,7 +57,7 @@ Last updated: 2026-11-25
 | T17 | Adapter registry + base classes | done |
 | T18 | Endpoint + auth configuration | done |
 | T19 | Connection resolver + HTTPX executor | done |
-| T20 | Client connection APIs | todo |
+| T20 | Client connection APIs | done |
 | T21 | Mock supplier + E2E isolation tests | todo |
 | T22 | Connection test endpoint + logs | todo |
 | T23 | First real supplier adapter (TBO) | blocked |

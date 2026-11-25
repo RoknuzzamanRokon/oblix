@@ -62,7 +62,7 @@ Map of modules and important files. Updated with every task.
 | `app/schemas/token.py` | Token request/response models (`TokenCreated.raw_token` shown once) |
 | `app/api/v1/admin/tokens.py` | `GET /admin/tokens`, `GET/POST /admin/clients/{id}/tokens`, `POST /admin/tokens/{id}/revoke|rotate` |
 | `app/services/client_auth_service.py` | Bearer token auth → `ClientContext` (client, token, env, scopes); status/expiry/revocation checks |
-| `app/api/v1/client/router.py` | `/api/v1/client` router |
+| `app/api/v1/client/router.py` | Client routers (`/client/*` and `/connections/*`) |
 | `app/api/v1/client/me.py` | `GET /api/v1/client/me` |
 | `app/schemas/client_api.py` | Client-facing response models |
 | `app/db/models/profile.py` | `SupplierApiProfile` (client + supplier + environment, `default_key` uniqueness) |
@@ -93,6 +93,9 @@ Map of modules and important files. Updated with every task.
 | `app/connection_manager/resolver.py` | `ConnectionResolver`: token client → supplier → own profile → capability → endpoints → required secrets → `ResolvedConnection` |
 | `app/connection_manager/http_client.py` | `SupplierHttpClient`: allowed hosts, https, DNS/private-IP block, no redirects, timeouts, idempotent retries, safe logs |
 | `app/connection_manager/executor.py` | `execute()` — runs adapter operation, sanitises unexpected failures |
+| `app/core/idempotency.py` | In-memory `Idempotency-Key` store for booking/cancel (single instance) |
+| `app/services/client_connection_service.py` | Client-safe connection listing / selected connection |
+| `app/api/v1/client/connections.py` | `GET /client/connections[/{supplier}]`, `POST /connections/{supplier}/{operation}` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
