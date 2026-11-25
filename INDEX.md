@@ -75,6 +75,16 @@ Map of modules and important files. Updated with every task.
 | `app/services/credential_service.py` | Encrypt-on-write upsert/remove (audited), masked listing, `load_secrets()` → `SecretBag`, `reencrypt_all()` |
 | `app/schemas/credential.py` | Write-only `SecretStr` inputs, masked status outputs |
 | `app/api/v1/admin/credentials.py` | `GET/PUT /admin/profiles/{id}/credentials` |
+| `app/core/secret_bag.py` | `SecretBag` — decrypted secrets mapping with redacted repr |
+| `app/supplier_adapters/base/contract.py` | `AdapterContract`, `AuthType`, `CredentialRequirement`, `OperationSpec` |
+| `app/supplier_adapters/base/connection.py` | `ResolvedConnection`, `EndpointConfig` (what an adapter receives) |
+| `app/supplier_adapters/base/auth.py` | Auth strategies: none, basic, api_key, bearer, OAuth2 client credentials (cached) |
+| `app/supplier_adapters/base/adapter.py` | `SupplierAdapter` base (`execute`, `passthrough`, `test_connection`), `check_response()` |
+| `app/supplier_adapters/base/http.py` | `SupplierHttp` protocol used by adapters |
+| `app/supplier_adapters/base/exceptions.py` | `SupplierAuthError`, `SupplierTimeoutError`, `SupplierApiError` |
+| `app/supplier_adapters/registry.py` | Adapter registry by slug, `BUILTIN_MODULES` |
+| `app/supplier_adapters/suppliers/` | Concrete supplier adapters |
+| `app/api/v1/admin/adapters.py` | `GET /admin/adapters` (contracts) |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -91,6 +101,7 @@ Map of modules and important files. Updated with every task.
 | `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
 | `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()`, `make_profile()`, `set_credentials()` |
+| `tests/fakes.py` | `FakeHttp`, `connection()` builders for adapter tests |
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)

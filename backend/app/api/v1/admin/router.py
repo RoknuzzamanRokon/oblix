@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.admin import (
+    adapters,
     admins,
     audit,
     auth,
@@ -24,3 +25,4 @@ admin_router.include_router(suppliers.router)
 admin_router.include_router(tokens.router)
 admin_router.include_router(profiles.router)
 admin_router.include_router(credentials.router)
+admin_router.include_router(adapters.router)

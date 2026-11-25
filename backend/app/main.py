@@ -13,6 +13,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.tokens import tokens_configured
 from app.middleware.request_context import RequestContextMiddleware
+from app.supplier_adapters.registry import load_builtin_adapters
 
 
 def _check_secrets(settings: Settings) -> None:
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
     _check_secrets(settings)
+    load_builtin_adapters()
 
     app = FastAPI(
         title=f"{settings.app_name} API",

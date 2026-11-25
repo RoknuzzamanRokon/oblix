@@ -7,7 +7,7 @@ re-encryption maintenance job. Plaintext is never logged, stored or returned by 
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,7 @@ from app.core.encryption import (
     key_version_of,
 )
 from app.core.errors import ErrorCode, OblixError
+from app.core.secret_bag import SecretBag
 from app.db.base import utcnow
 from app.db.models.credential import SupplierCredential
 from app.db.models.profile import SupplierApiProfile
@@ -33,29 +34,6 @@ from app.services.auth_service import AdminContext
 logger = logging.getLogger("oblix.vault")
 
 MASK = "••••••••"
-
-
-class SecretBag(Mapping[str, str]):
-    """Decrypted credentials for one supplier call. repr/str never show values."""
-
-    __slots__ = ("_values",)
-
-    def __init__(self, values: dict[str, str]) -> None:
-        self._values = dict(values)
-
-    def __getitem__(self, key: str) -> str:
-        return self._values[key]
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._values)
-
-    def __len__(self) -> int:
-        return len(self._values)
-
-    def __repr__(self) -> str:
-        return f"SecretBag(keys={sorted(self._values)})"
-
-    __str__ = __repr__
 
 
 def _config_error(message: str) -> OblixError:
