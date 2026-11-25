@@ -12,14 +12,15 @@ Last updated: 2026-11-25
 - T07 Audit log — append-only `audit_logs` (migration 0003), sanitized metadata, login/logout audited, `GET /admin/audit-logs` with filters + pagination (44 tests)
 - T08 Frontend login — login page, AuthProvider (`/me`), CSRF header in `apiFetch`, proxy redirect, permission-filtered sidebar, sign out; verified end-to-end through the Next.js proxy
 - T09 Clients API — `clients` table (migration 0004), list/search/filter/paginate, create, get, patch, status; immutable code; audited (52 tests)
+- T10 Suppliers API — suppliers, capabilities, allowed hosts (migration 0005), immutable code/slug, SSRF host validation, audited (81 tests)
 
 ## In progress
 - —
 
 ## Next
-- T10 Suppliers + capabilities API
 - T11 Clients & Suppliers UI
 - T12 Client API tokens
+- T13 Client token auth + /client/me
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -36,7 +37,7 @@ Last updated: 2026-11-25
 | T07 | Audit log service | done |
 | T08 | Frontend login + protected layout | done |
 | T09 | Clients CRUD API | done |
-| T10 | Suppliers + capabilities + allowed hosts | todo |
+| T10 | Suppliers + capabilities + allowed hosts | done |
 | T11 | Clients & Suppliers UI | todo |
 | T12 | Client API tokens | todo |
 | T13 | Client token auth + /client/me | todo |

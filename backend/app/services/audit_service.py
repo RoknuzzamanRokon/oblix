@@ -26,6 +26,11 @@ class AuditAction(StrEnum):
     CLIENT_CREATED = "client.created"
     CLIENT_UPDATED = "client.updated"
     CLIENT_STATUS_CHANGED = "client.status_changed"
+    SUPPLIER_CREATED = "supplier.created"
+    SUPPLIER_UPDATED = "supplier.updated"
+    SUPPLIER_STATUS_CHANGED = "supplier.status_changed"
+    SUPPLIER_CAPABILITIES_UPDATED = "supplier.capabilities_updated"
+    SUPPLIER_ALLOWED_HOSTS_UPDATED = "supplier.allowed_hosts_updated"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

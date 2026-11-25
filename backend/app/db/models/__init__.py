@@ -11,6 +11,7 @@ from app.db.models.iam import (
     Role,
     RolePermission,
 )
+from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
 
 __all__ = [
     "AdminSession",
@@ -22,4 +23,7 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "Supplier",
+    "SupplierAllowedHost",
+    "SupplierCapability",
 ]
