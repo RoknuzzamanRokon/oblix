@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
     _check_secrets(settings)
-    load_builtin_adapters()
+    load_builtin_adapters(include_development=not settings.is_production)
 
     app = FastAPI(
         title=f"{settings.app_name} API",

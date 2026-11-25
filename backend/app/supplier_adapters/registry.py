@@ -12,6 +12,9 @@ _REGISTRY: dict[str, type[SupplierAdapter]] = {}
 # Built-in adapter modules. Add one line per supplier.
 BUILTIN_MODULES: tuple[str, ...] = ()
 
+# Registered only outside production.
+DEVELOPMENT_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.mock.adapter",)
+
 
 def register[T: type[SupplierAdapter]](cls: T) -> T:
     slug = cls.contract.slug
@@ -26,9 +29,19 @@ def unregister(slug: str) -> None:
     _REGISTRY.pop(slug, None)
 
 
-def load_builtin_adapters() -> None:
-    for module in BUILTIN_MODULES:
-        importlib.import_module(module)
+def load_builtin_adapters(*, include_development: bool = True) -> None:
+    modules = BUILTIN_MODULES + (DEVELOPMENT_MODULES if include_development else ())
+    for module in modules:
+        mod = importlib.import_module(module)
+        # Re-register in case a test unregistered the slug after the first import.
+        for value in vars(mod).values():
+            if (
+                isinstance(value, type)
+                and issubclass(value, SupplierAdapter)
+                and value is not SupplierAdapter
+                and value.__module__ == mod.__name__
+            ):
+                register(value)
 
 
 def get_adapter(slug: str) -> SupplierAdapter | None:

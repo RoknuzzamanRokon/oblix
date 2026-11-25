@@ -50,6 +50,21 @@ uvicorn app.main:app --reload --port 8000 --no-access-log
 - Readiness (DB): http://127.0.0.1:8000/api/v1/health/ready
 - API docs (non-production only): http://127.0.0.1:8000/api/docs
 
+## Local end-to-end demo (mock supplier)
+Three terminals in `backend/` (venv active):
+```bash
+python scripts/mock_supplier.py                         # fake supplier on 127.0.0.1:9100
+uvicorn app.main:app --reload --port 8000 --no-access-log
+python scripts/demo_seed.py --email you@example.com      # creates MOCK, XCLIENT, YCLIENT, tokens
+```
+Then call OBLIX like a consuming app:
+```bash
+# PowerShell: $env:OBLIX_TOKEN="oblix_sandbox_..."; python scripts/example_client.py
+OBLIX_TOKEN=oblix_sandbox_... python scripts/example_client.py
+```
+XCLIENT gets agency `XA` data, YCLIENT gets `YA` — same adapter, different credentials.
+The `mock` adapter is registered only when `OBLIX_ENVIRONMENT` is not `production`.
+
 ## Checks
 ```bash
 ruff check . && ruff format --check . && mypy app && pytest

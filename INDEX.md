@@ -83,6 +83,7 @@ Map of modules and important files. Updated with every task.
 | `app/supplier_adapters/base/http.py` | `SupplierHttp` protocol used by adapters |
 | `app/supplier_adapters/base/exceptions.py` | `SupplierAuthError`, `SupplierTimeoutError`, `SupplierApiError` |
 | `app/supplier_adapters/registry.py` | Adapter registry by slug, `BUILTIN_MODULES` |
+| `app/supplier_adapters/suppliers/mock/` | Mock supplier adapter (non-production only) |
 | `app/supplier_adapters/suppliers/` | Concrete supplier adapters |
 | `app/api/v1/admin/adapters.py` | `GET /admin/adapters` (contracts) |
 | `app/db/models/connection_config.py` | `SupplierEndpointConfig` (per-operation overrides), `SupplierAuthConfig` (non-secret) |
@@ -110,6 +111,10 @@ Map of modules and important files. Updated with every task.
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
 | `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url) |
+| `scripts/mock_supplier.py` | Fake supplier API on 127.0.0.1:9100 (Basic auth, agency-specific data) |
+| `scripts/demo_seed.py` | Seeds demo supplier/clients/profiles/credentials/tokens through the admin API |
+| `scripts/example_client.py` | Example consuming application using a client token |
+| `tests/test_e2e_isolation.py` | Admin-API-configured end-to-end tenant isolation + secret-leak checks |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
 | `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()`, `make_profile()`, `set_credentials()` |
 | `tests/fakes.py` | `FakeHttp`, `connection()`, `AcmeAdapter` test adapter (fixture `acme_adapter`) |
