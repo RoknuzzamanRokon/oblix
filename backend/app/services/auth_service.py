@@ -22,7 +22,9 @@ from app.core.security import (
 from app.db.base import utcnow
 from app.db.models.iam import AdminSession, AdminUser
 from app.repositories.admin_repository import AdminRepository
+from app.services import audit_service
 from app.services.admin_service import normalize_email
+from app.services.audit_service import AuditAction
 
 logger = logging.getLogger("oblix.auth")
 
@@ -64,17 +66,35 @@ class AuthService:
         password_ok = verify_password(admin.password_hash if admin else None, password)
 
         if admin is None:
+            audit_service.record(
+                self.db,
+                AuditAction.ADMIN_LOGIN_FAILED,
+                actor_type="anonymous",
+                actor_label=normalize_email(email)[:255],
+                ip_address=ip,
+                metadata={"reason": "unknown_email"},
+            )
+            self.db.commit()
             raise OblixError(ErrorCode.INVALID_CREDENTIALS, _GENERIC_LOGIN_ERROR)
 
         locked = admin.locked_until is not None and admin.locked_until > now
         if locked or not password_ok or not admin.is_active:
             if not locked and not password_ok:
                 self._register_failure(admin, now)
-            self.db.commit()
-            logger.info(
-                "admin login failed",
-                extra={"admin_id": admin.id, "reason": _reason(locked, password_ok, admin)},
+            reason = _reason(locked, password_ok, admin)
+            audit_service.record(
+                self.db,
+                AuditAction.ADMIN_LOGIN_FAILED,
+                actor_type="admin",
+                actor_admin_id=admin.id,
+                actor_label=admin.email,
+                resource_type="admin_user",
+                resource_id=admin.id,
+                ip_address=ip,
+                metadata={"reason": reason, "locked_now": admin.locked_until is not None},
             )
+            self.db.commit()
+            logger.info("admin login failed", extra={"admin_id": admin.id, "reason": reason})
             raise OblixError(ErrorCode.INVALID_CREDENTIALS, _GENERIC_LOGIN_ERROR)
 
         admin.failed_login_count = 0
@@ -85,6 +105,16 @@ class AuthService:
 
         self._purge_expired(now)
         issued = self._issue_session(admin, now, ip=ip, user_agent=user_agent)
+        audit_service.record(
+            self.db,
+            AuditAction.ADMIN_LOGIN_SUCCEEDED,
+            actor_type="admin",
+            actor_admin_id=admin.id,
+            actor_label=admin.email,
+            resource_type="admin_user",
+            resource_id=admin.id,
+            ip_address=ip,
+        )
         self.db.commit()
         logger.info("admin login succeeded", extra={"admin_id": admin.id})
         return issued
@@ -167,6 +197,13 @@ class AuthService:
     # --- logout ------------------------------------------------------------------
     def logout(self, ctx: AdminContext) -> None:
         ctx.session.revoked_at = utcnow()
+        audit_service.record(
+            self.db,
+            AuditAction.ADMIN_LOGOUT,
+            actor=ctx,
+            resource_type="admin_user",
+            resource_id=ctx.admin.id,
+        )
         self.db.commit()
         logger.info("admin logout", extra={"admin_id": ctx.admin.id})
 

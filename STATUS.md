@@ -9,14 +9,15 @@ Last updated: 2026-11-25
 - T04 Frontend skeleton — Next.js 16 + TS + Tailwind 4, dashboard shell, /api rewrite proxy, apiFetch, system status card
 - T05 Admin identity — admin/role/permission/session models (migration 0002), RBAC catalogue + sync, Argon2id, `create-admin` CLI (25 tests)
 - T06 Admin auth + RBAC — login/logout/me, server-side sessions (hashed, idle + absolute expiry), CSRF on unsafe methods, account lockout, IP rate limit, `require_permission` (38 tests)
+- T07 Audit log — append-only `audit_logs` (migration 0003), sanitized metadata, login/logout audited, `GET /admin/audit-logs` with filters + pagination (44 tests)
 
 ## In progress
 - —
 
 ## Next
-- T07 Audit log service
 - T08 Frontend login + protected layout
 - T09 Clients CRUD API
+- T10 Suppliers + capabilities API
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -30,7 +31,7 @@ Last updated: 2026-11-25
 | T04 | Frontend skeleton | done |
 | T05 | Admin identity models + seed | done |
 | T06 | Admin auth + RBAC | done |
-| T07 | Audit log service | todo |
+| T07 | Audit log service | done |
 | T08 | Frontend login + protected layout | todo |
 | T09 | Clients CRUD API | todo |
 | T10 | Suppliers + capabilities + allowed hosts | todo |

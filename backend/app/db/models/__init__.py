@@ -1,6 +1,7 @@
 """Import every model module here so Alembic autogenerate sees all tables."""
 
 from app.db.base import Base
+from app.db.models.audit import AuditLog
 from app.db.models.iam import (
     AdminSession,
     AdminUser,
@@ -14,6 +15,7 @@ __all__ = [
     "AdminSession",
     "AdminUser",
     "AdminUserRole",
+    "AuditLog",
     "Base",
     "Permission",
     "Role",

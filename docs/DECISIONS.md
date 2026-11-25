@@ -65,3 +65,9 @@ completed task, after tests and lint pass.
 Errors always use the envelope `{"success": false, "error": {code, message, details?}, "request_id"}`.
 Successful responses return the resource directly. List endpoints return
 `{"items": [...], "total": n, "page": p, "page_size": s}`.
+
+## ADR-015 Audit log integrity
+`audit_logs` is append-only. `actor_admin_id` references `admin_users` with `ON DELETE
+RESTRICT` (admins are disabled, never deleted). `client_id` is stored without a foreign key so
+audit history is never blocked or removed by client changes. Audit rows are written in the
+same transaction as the change they describe.
