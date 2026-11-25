@@ -37,4 +37,15 @@ Map of modules and important files. Updated with every task.
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)
-_Not created yet (T04)._
+| Path | Purpose |
+|------|---------|
+| `frontend/README.md` | Setup, run and check commands |
+| `next.config.ts` | `/api/*` rewrite to FastAPI (`OBLIX_BACKEND_URL`), security headers |
+| `src/app/layout.tsx` | Root layout, metadata |
+| `src/app/(dashboard)/layout.tsx` | Dashboard shell (sidebar + main) |
+| `src/app/(dashboard)/page.tsx` | Overview page |
+| `src/components/` | Shared UI: `Sidebar`, `PageHeader`, `Card`, `StatusPill` |
+| `src/features/` | Feature components (`SystemStatus`) |
+| `src/lib/api.ts` | `apiFetch()` + `ApiError` (parses OBLIX error envelope) |
+| `src/lib/navigation.ts` | Sidebar navigation config (`ready` flag per item) |
+| `src/types/api.ts` | Shared API types |

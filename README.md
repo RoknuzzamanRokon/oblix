@@ -24,4 +24,17 @@ No Docker. Both apps run as native local processes.
 - [docs/SECURITY.md](docs/SECURITY.md)
 - [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md)
 
-Local setup instructions are added as the backend and frontend are created.
+## Quick start (local)
+
+1. Backend — see [backend/README.md](backend/README.md)
+   ```bash
+   cd backend && python -m venv .venv && .venv\Scripts\activate   # Linux: source .venv/bin/activate
+   pip install -r requirements-dev.txt && copy .env.example .env
+   alembic upgrade head
+   uvicorn app.main:app --reload --port 8000 --no-access-log
+   ```
+2. Frontend — see [frontend/README.md](frontend/README.md)
+   ```bash
+   cd frontend && npm install && npm run dev
+   ```
+3. Open http://localhost:3000
