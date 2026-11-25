@@ -1,0 +1,174 @@
+"""HTTP client used by adapters for one resolved connection.
+
+Enforces, for every request:
+- target host is one of the supplier's allowed hosts, https only (http for loopback in
+  non-production), no redirects followed;
+- resolved IP addresses are public (DNS rebinding / internal network protection);
+- profile timeout; retries only for idempotent calls on network errors / 502-504;
+- authentication via the connection's auth strategy;
+- logs with method, host, path, status and latency only (no headers, query or bodies).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import socket
+import time
+from types import TracebackType
+from typing import Any
+
+import httpx
+
+from app.core.config import get_settings
+from app.core.url_safety import LOOPBACK_HOSTS, host_matches, is_public_ip
+from app.supplier_adapters.base.auth import AuthStrategy
+from app.supplier_adapters.base.connection import ResolvedConnection
+from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierTimeoutError
+
+logger = logging.getLogger("oblix.supplier_http")
+
+RETRYABLE_STATUS = frozenset({502, 503, 504})
+_BACKOFF_BASE = 0.2
+
+
+class BlockedDestinationError(SupplierApiError):
+    def __init__(self) -> None:
+        super().__init__("The supplier destination is not allowed by OBLIX policy.")
+
+
+async def _resolve_ips(host: str, port: int) -> list[str]:
+    loop = asyncio.get_running_loop()
+    infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    return sorted({str(info[4][0]) for info in infos})
+
+
+class SupplierHttpClient:
+    def __init__(
+        self,
+        connection: ResolvedConnection,
+        auth: AuthStrategy | None,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self.connection = connection
+        self.auth = auth
+        self.settings = get_settings()
+        self._client = httpx.AsyncClient(
+            timeout=httpx.Timeout(connection.timeout_seconds),
+            follow_redirects=False,
+            transport=transport,
+            headers={"User-Agent": "OBLIX/0.1"},
+        )
+        self.attempts = 0
+
+    async def __aenter__(self) -> SupplierHttpClient:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        await self._client.aclose()
+
+    # --- destination policy -----------------------------------------------------------
+    async def _check_destination(self, url: httpx.URL) -> None:
+        host = (url.host or "").lower()
+        loopback = host in LOOPBACK_HOSTS
+        allow_loopback = not self.settings.is_production
+        if url.scheme != "https" and not (url.scheme == "http" and loopback and allow_loopback):
+            raise BlockedDestinationError()
+        if loopback and not allow_loopback:
+            raise BlockedDestinationError()
+        if not any(host_matches(host, allowed) for allowed in self.connection.allowed_hosts):
+            raise BlockedDestinationError()
+        if loopback or not self.settings.ssrf_dns_check:
+            return
+        try:
+            ips = await _resolve_ips(host, url.port or (443 if url.scheme == "https" else 80))
+        except OSError as exc:
+            raise SupplierApiError("The supplier host could not be resolved.") from exc
+        if not ips or not all(is_public_ip(ip) for ip in ips):
+            raise BlockedDestinationError()
+
+    # --- SupplierHttp protocol ----------------------------------------------------------
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str] | None = None,
+        params: dict[str, Any] | None = None,
+        json: Any = None,
+        content: bytes | str | None = None,
+        data: dict[str, Any] | None = None,
+        idempotent: bool = False,
+        authenticate: bool = True,
+    ) -> httpx.Response:
+        request = self._client.build_request(
+            method.upper(),
+            url,
+            headers=headers,
+            params=params,
+            json=json,
+            content=content,
+            data=data,
+        )
+        await self._check_destination(request.url)
+        if authenticate and self.auth is not None:
+            await self.auth.apply(request, self.connection, self)
+
+        max_attempts = 1 + (self.connection.retry_limit if idempotent else 0)
+        for attempt in range(1, max_attempts + 1):
+            self.attempts += 1
+            started = time.perf_counter()
+            try:
+                response = await self._client.send(request)
+            except httpx.TimeoutException as exc:
+                self._log(request, None, started, attempt, "timeout")
+                if attempt < max_attempts:
+                    await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
+                    continue
+                raise SupplierTimeoutError() from exc
+            except httpx.TransportError as exc:
+                self._log(request, None, started, attempt, type(exc).__name__)
+                if attempt < max_attempts:
+                    await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
+                    continue
+                raise SupplierApiError("Could not connect to the supplier.") from exc
+
+            self._log(request, response.status_code, started, attempt, None)
+            if response.status_code in RETRYABLE_STATUS and attempt < max_attempts:
+                await response.aclose()
+                await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
+                continue
+            if len(response.content) > self.settings.supplier_max_response_bytes:
+                raise SupplierApiError("The supplier response is too large.")
+            return response
+        raise SupplierApiError("The supplier request failed.")  # pragma: no cover
+
+    def _log(
+        self,
+        request: httpx.Request,
+        status: int | None,
+        started: float,
+        attempt: int,
+        error: str | None,
+    ) -> None:
+        logger.info(
+            "supplier request",
+            extra={
+                "supplier": self.connection.supplier_slug,
+                "profile_id": self.connection.profile_id,
+                "client_id": self.connection.client_id,
+                "method": request.method,
+                "host": request.url.host,
+                "path": request.url.path,
+                "status": status,
+                "attempt": attempt,
+                "error": error,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            },
+        )

@@ -6,6 +6,8 @@ os.environ.setdefault("OBLIX_ENVIRONMENT", "test")
 os.environ.setdefault("OBLIX_LOG_JSON", "true")
 # Fixed test-only key (never used outside the test suite).
 os.environ.setdefault("OBLIX_ENCRYPTION_KEYS", "test:" + "A" * 43)
+# Test hosts (*.test) do not resolve; DNS SSRF checks are unit-tested separately.
+os.environ.setdefault("OBLIX_SSRF_DNS_CHECK", "false")
 os.environ.setdefault("OBLIX_TOKEN_PEPPER", "test-pepper-0123456789-abcdefghijklmnopqrstuvwxyz")
 
 import shutil

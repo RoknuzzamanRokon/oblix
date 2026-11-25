@@ -90,6 +90,9 @@ Map of modules and important files. Updated with every task.
 | `app/services/connection_config_service.py` | Endpoint overrides, auth config validation, readiness report |
 | `app/schemas/connection_config.py` | Endpoint / auth / readiness models |
 | `app/api/v1/admin/connection_config.py` | `GET/PUT /admin/profiles/{id}/endpoints`, `GET/PUT /{id}/auth`, `GET /{id}/readiness` |
+| `app/connection_manager/resolver.py` | `ConnectionResolver`: token client → supplier → own profile → capability → endpoints → required secrets → `ResolvedConnection` |
+| `app/connection_manager/http_client.py` | `SupplierHttpClient`: allowed hosts, https, DNS/private-IP block, no redirects, timeouts, idempotent retries, safe logs |
+| `app/connection_manager/executor.py` | `execute()` — runs adapter operation, sanitises unexpected failures |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |

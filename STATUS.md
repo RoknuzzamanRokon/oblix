@@ -21,14 +21,15 @@ Last updated: 2026-11-25
 - T16 Credential vault — `supplier_credentials` (migration 0008), write-only values, masked listing, audited set/remove, `load_secrets()` for required keys only, cross-profile ciphertext rejection, `reencrypt-credentials` CLI (154 tests)
 - T17 Adapter framework — contracts (auth types, required credentials, operations), `ResolvedConnection`, auth strategies incl. cached OAuth2, base adapter with passthrough + safe error mapping, registry, `GET /admin/adapters` (170 tests)
 - T18 Endpoint + auth config — profile `base_url`, endpoint overrides, auth config per adapter contract (no secrets), OAuth2 token endpoint, SSRF validation of every URL/path, readiness report, required/missing credentials (189 tests)
+- T19 Resolver + executor — client-scoped resolution (scope, supplier status, env from token, capability), decrypt only required keys, SSRF-guarded HTTPX client with idempotent-only retries, sanitized errors (203 tests)
 
 ## In progress
 - —
 
 ## Next
-- T19 Connection resolver + HTTPX executor
 - T20 Client connection APIs
 - T21 Mock supplier + E2E isolation tests
+- T22 Connection test endpoint + logs
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -54,7 +55,7 @@ Last updated: 2026-11-25
 | T16 | Credential vault API | done |
 | T17 | Adapter registry + base classes | done |
 | T18 | Endpoint + auth configuration | done |
-| T19 | Connection resolver + HTTPX executor | todo |
+| T19 | Connection resolver + HTTPX executor | done |
 | T20 | Client connection APIs | todo |
 | T21 | Mock supplier + E2E isolation tests | todo |
 | T22 | Connection test endpoint + logs | todo |

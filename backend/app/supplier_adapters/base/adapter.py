@@ -41,7 +41,7 @@ def check_response(response: httpx.Response) -> None:
     status = response.status_code
     if status in (401, 403):
         raise SupplierAuthError()
-    if status >= 400:
+    if status >= 300:  # redirects are not followed; treat as an error
         raise SupplierApiError(supplier_status=status)
 
 
