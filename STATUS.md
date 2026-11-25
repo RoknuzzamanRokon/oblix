@@ -1,0 +1,47 @@
+# OBLIX — Status
+
+Last updated: 2026-11-25
+
+## Completed
+- T01 Repository init + project docs
+
+## In progress
+- —
+
+## Next
+- T02 Backend skeleton (FastAPI, config, logging, health)
+- T03 Database foundation (SQLAlchemy 2 + Alembic + SQLite)
+- T04 Frontend skeleton (Next.js + TS + Tailwind)
+
+## Blocked
+- T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
+
+## Full task list
+| # | Task | Status |
+|---|------|--------|
+| T01 | Repo init + project docs | done |
+| T02 | Backend skeleton | todo |
+| T03 | Database foundation | todo |
+| T04 | Frontend skeleton | todo |
+| T05 | Admin identity models + seed | todo |
+| T06 | Admin auth + RBAC | todo |
+| T07 | Audit log service | todo |
+| T08 | Frontend login + protected layout | todo |
+| T09 | Clients CRUD API | todo |
+| T10 | Suppliers + capabilities + allowed hosts | todo |
+| T11 | Clients & Suppliers UI | todo |
+| T12 | Client API tokens | todo |
+| T13 | Client token auth + /client/me | todo |
+| T14 | Connection profiles | todo |
+| T15 | Encryption service (AES-256-GCM keyring) | todo |
+| T16 | Credential vault API | todo |
+| T17 | Adapter registry + base classes | todo |
+| T18 | Endpoint + auth configuration | todo |
+| T19 | Connection resolver + HTTPX executor | todo |
+| T20 | Client connection APIs | todo |
+| T21 | Mock supplier + E2E isolation tests | todo |
+| T22 | Connection test endpoint + logs | todo |
+| T23 | First real supplier adapter (TBO) | blocked |
+| T24 | Dashboard: connections/credentials/endpoints | todo |
+| T25 | Dashboard: tokens/audit/overview | todo |
+| T26 | MVP verification + v0.1.0 | todo |
