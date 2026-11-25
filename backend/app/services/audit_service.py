@@ -38,6 +38,9 @@ class AuditAction(StrEnum):
     PROFILE_UPDATED = "profile.updated"
     PROFILE_STATUS_CHANGED = "profile.status_changed"
     PROFILE_DEFAULT_SET = "profile.default_set"
+    CREDENTIALS_UPDATED = "credential.updated"
+    CREDENTIALS_DELETED = "credential.deleted"
+    CREDENTIALS_REENCRYPTED = "credential.reencrypted"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

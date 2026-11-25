@@ -43,6 +43,16 @@ def _cmd_generate_secrets(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_reencrypt(args: argparse.Namespace) -> int:
+    from app.services.credential_service import CredentialService
+
+    with get_sessionmaker()() as db:
+        count = CredentialService(db).reencrypt_all(dry_run=args.dry_run)
+    verb = "would be" if args.dry_run else "were"
+    print(f"{count} credential(s) {verb} re-encrypted with the active key.")
+    return 0
+
+
 def _read_password(args: argparse.Namespace) -> str:
     if args.password_stdin:
         return sys.stdin.readline().rstrip("\r\n")
@@ -79,6 +89,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_secrets = sub.add_parser("generate-secrets", help="Print new random secrets for .env")
     p_secrets.set_defaults(func=_cmd_generate_secrets)
+
+    p_reenc = sub.add_parser(
+        "reencrypt-credentials", help="Re-encrypt stored credentials with the active key"
+    )
+    p_reenc.add_argument("--dry-run", action="store_true")
+    p_reenc.set_defaults(func=_cmd_reencrypt)
 
     p_admin = sub.add_parser("create-admin", help="Create an administrator")
     p_admin.add_argument("--email", required=True)

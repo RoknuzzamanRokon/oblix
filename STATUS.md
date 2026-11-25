@@ -18,14 +18,15 @@ Last updated: 2026-11-25
 - T13 Client token auth — `CurrentClient` dependency, `require_scope`, `GET /api/v1/client/me`; invalid/expired/revoked/disabled/scope/env-forgery tests (108 tests)
 - T14 Connection profiles — `supplier_api_profiles` (migration 0007), per-client codes, environments, priority, portable single default, testing/disabled statuses, selection rules, isolation tests (120 tests)
 - T15 Encryption — AES-256-GCM keyring (env or secret file), versioned blobs, AAD binding to profile+key, rotation support, startup checks (140 tests)
+- T16 Credential vault — `supplier_credentials` (migration 0008), write-only values, masked listing, audited set/remove, `load_secrets()` for required keys only, cross-profile ciphertext rejection, `reencrypt-credentials` CLI (154 tests)
 
 ## In progress
 - —
 
 ## Next
-- T16 Credential vault API
 - T17 Adapter registry + base classes
 - T18 Endpoint + auth configuration
+- T19 Connection resolver + HTTPX executor
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -48,7 +49,7 @@ Last updated: 2026-11-25
 | T13 | Client token auth + /client/me | done |
 | T14 | Connection profiles | done |
 | T15 | Encryption service (AES-256-GCM keyring) | done |
-| T16 | Credential vault API | todo |
+| T16 | Credential vault API | done |
 | T17 | Adapter registry + base classes | todo |
 | T18 | Endpoint + auth configuration | todo |
 | T19 | Connection resolver + HTTPX executor | todo |

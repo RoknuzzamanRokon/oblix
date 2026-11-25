@@ -70,7 +70,12 @@ Map of modules and important files. Updated with every task.
 | `app/services/profile_service.py` | Create / update / set-default (audited); `choose_profile()` selection rules |
 | `app/schemas/profile.py` | Profile request/response models |
 | `app/api/v1/admin/profiles.py` | `GET/POST /admin/profiles`, `GET/PATCH /{id}`, `POST /{id}/set-default` |
-| `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin` |
+| `app/db/models/credential.py` | `SupplierCredential` (ciphertext + key version, per profile/key) |
+| `app/repositories/credential_repository.py` | Credential row queries |
+| `app/services/credential_service.py` | Encrypt-on-write upsert/remove (audited), masked listing, `load_secrets()` → `SecretBag`, `reencrypt_all()` |
+| `app/schemas/credential.py` | Write-only `SecretStr` inputs, masked status outputs |
+| `app/api/v1/admin/credentials.py` | `GET/PUT /admin/profiles/{id}/credentials` |
+| `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
 | `app/repositories/admin_repository.py` | Admin/role/permission/session queries |
@@ -83,9 +88,9 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
-| `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()` |
+| `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()`, `make_profile()`, `set_credentials()` |
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)

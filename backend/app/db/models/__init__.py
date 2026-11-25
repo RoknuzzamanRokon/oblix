@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.db.models.audit import AuditLog
 from app.db.models.client import Client
+from app.db.models.credential import SupplierCredential
 from app.db.models.iam import (
     AdminSession,
     AdminUser,
@@ -30,4 +31,5 @@ __all__ = [
     "SupplierAllowedHost",
     "SupplierApiProfile",
     "SupplierCapability",
+    "SupplierCredential",
 ]

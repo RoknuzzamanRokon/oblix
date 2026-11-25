@@ -45,3 +45,15 @@ class ProfileStatus(StrEnum):
     ACTIVE = "active"
     TESTING = "testing"  # usable by admin connection tests only, never by client APIs
     DISABLED = "disabled"
+
+
+class CredentialType(StrEnum):
+    USERNAME = "username"
+    PASSWORD = "password"
+    API_KEY = "api_key"
+    CLIENT_ID = "client_id"
+    CLIENT_SECRET = "client_secret"
+    TOKEN = "token"
+    CERTIFICATE = "certificate"
+    SECRET = "secret"
+    OTHER = "other"

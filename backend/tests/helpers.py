@@ -96,3 +96,51 @@ def make_supplier(
     db.add(supplier)
     db.commit()
     return supplier
+
+
+def make_profile(
+    db: Session,
+    client,
+    supplier,
+    code: str = "MAIN",
+    *,
+    environment: str = "sandbox",
+    status: str = "active",
+    default: bool = True,
+    priority: int = 100,
+):
+    from app.db.models.profile import SupplierApiProfile, default_key_for
+
+    profile = SupplierApiProfile(
+        client_id=client.id,
+        supplier_id=supplier.id,
+        profile_code=code,
+        profile_name=code,
+        environment=environment,
+        status=status,
+        priority=priority,
+        default_key=default_key_for(client.id, supplier.id, environment) if default else None,
+        timeout_seconds=5,
+        retry_limit=1,
+    )
+    db.add(profile)
+    db.commit()
+    return profile
+
+
+def set_credentials(db: Session, profile, values: dict[str, str]) -> None:
+    from app.core.encryption import credential_aad, encrypt, get_keyring
+    from app.db.models.credential import SupplierCredential
+
+    ring = get_keyring()
+    for key, value in values.items():
+        db.add(
+            SupplierCredential(
+                profile_id=profile.id,
+                credential_key=key,
+                encrypted_value=encrypt(value, credential_aad(profile.id, key), ring),
+                encryption_key_version=ring.active_version,
+                credential_type="secret",
+            )
+        )
+    db.commit()

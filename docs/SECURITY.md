@@ -37,6 +37,8 @@
 - Plaintext lives in memory only for the duration of one supplier call.
 - Resolved connection objects implement a redacted `__repr__`.
 
-## Key rotation (planned)
-Add new key version → set it active → run re-encrypt script → remove old key once no
-rows reference it.
+## Key rotation
+1. Generate a key: `python -m app.cli generate-secrets` (use only the key line).
+2. Append it to `OBLIX_ENCRYPTION_KEYS` as `v2:...` and set `OBLIX_ACTIVE_KEY_VERSION=v2`.
+3. Restart, then `python -m app.cli reencrypt-credentials --dry-run`, then without `--dry-run`.
+4. Remove the old key only after the command reports 0 rows left on it.
