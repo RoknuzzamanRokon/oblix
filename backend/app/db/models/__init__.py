@@ -11,6 +11,7 @@ from app.db.models.iam import (
     Role,
     RolePermission,
 )
+from app.db.models.profile import SupplierApiProfile
 from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
 from app.db.models.token import ClientApiToken
 
@@ -27,5 +28,6 @@ __all__ = [
     "RolePermission",
     "Supplier",
     "SupplierAllowedHost",
+    "SupplierApiProfile",
     "SupplierCapability",
 ]

@@ -1,0 +1,193 @@
+"""Connection profile management and selection."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import ErrorCode, OblixError
+from app.db.enums import ProfileStatus
+from app.db.models.profile import SupplierApiProfile, default_key_for
+from app.repositories.client_repository import ClientRepository
+from app.repositories.profile_repository import ProfileRepository
+from app.repositories.supplier_repository import SupplierRepository
+from app.schemas.profile import ProfileCreate, ProfileOut, ProfileUpdate
+from app.services import audit_service
+from app.services.audit_service import AuditAction
+from app.services.auth_service import AdminContext
+from app.services.changes import apply_changes
+
+
+def profile_out(p: SupplierApiProfile) -> ProfileOut:
+    return ProfileOut(
+        id=p.id,
+        client_id=p.client_id,
+        client_code=p.client.client_code,
+        client_name=p.client.client_name,
+        supplier_id=p.supplier_id,
+        supplier_code=p.supplier.supplier_code,
+        supplier_name=p.supplier.supplier_name,
+        supplier_slug=p.supplier.slug,
+        profile_code=p.profile_code,
+        profile_name=p.profile_name,
+        environment=p.environment,
+        status=p.status,
+        priority=p.priority,
+        is_default=p.is_default,
+        timeout_seconds=p.timeout_seconds,
+        retry_limit=p.retry_limit,
+        created_at=p.created_at,
+        updated_at=p.updated_at,
+    )
+
+
+def choose_profile(
+    candidates: Sequence[SupplierApiProfile], *, allowed_statuses: frozenset[str]
+) -> SupplierApiProfile:
+    """Pick the profile to use from one client's candidates.
+
+    Order: the default profile if usable, otherwise the usable profile with the lowest
+    priority number (then lowest id).
+    """
+    if not candidates:
+        raise OblixError(
+            ErrorCode.SUPPLIER_CONNECTION_NOT_CONFIGURED,
+            "The requested supplier connection is not configured for this client.",
+        )
+    usable = [p for p in candidates if p.status in allowed_statuses]
+    if not usable:
+        raise OblixError(
+            ErrorCode.SUPPLIER_CONNECTION_DISABLED,
+            "The supplier connection for this client is disabled.",
+        )
+    for profile in usable:
+        if profile.is_default:
+            return profile
+    return sorted(usable, key=lambda p: (p.priority, p.id))[0]
+
+
+CLIENT_USABLE = frozenset({ProfileStatus.ACTIVE.value})
+
+
+class ProfileService:
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.repo = ProfileRepository(db)
+
+    def get(self, profile_id: int) -> SupplierApiProfile:
+        profile = self.repo.get(profile_id)
+        if profile is None:
+            raise OblixError(ErrorCode.NOT_FOUND, "Connection profile not found.")
+        return profile
+
+    def create(self, data: ProfileCreate, actor: AdminContext) -> SupplierApiProfile:
+        client = ClientRepository(self.db).get(data.client_id)
+        if client is None:
+            raise OblixError(ErrorCode.VALIDATION_ERROR, "Client does not exist.")
+        supplier = SupplierRepository(self.db).get(data.supplier_id)
+        if supplier is None:
+            raise OblixError(ErrorCode.VALIDATION_ERROR, "Supplier does not exist.")
+        if self.repo.get_by_code(client.id, data.profile_code):
+            raise OblixError(
+                ErrorCode.CONFLICT, "This client already has a profile with this code."
+            )
+
+        env = data.environment.value
+        key = default_key_for(client.id, supplier.id, env)
+        existing_default = self.repo.get_by_default_key(key)
+        make_default = data.is_default if data.is_default is not None else existing_default is None
+        if make_default and existing_default is not None:
+            existing_default.default_key = None
+            self.db.flush()
+
+        profile = SupplierApiProfile(
+            client_id=client.id,
+            supplier_id=supplier.id,
+            profile_code=data.profile_code,
+            profile_name=data.profile_name,
+            environment=env,
+            status=data.status.value,
+            priority=data.priority,
+            default_key=key if make_default else None,
+            timeout_seconds=data.timeout_seconds,
+            retry_limit=data.retry_limit,
+        )
+        try:
+            self.repo.add(profile)
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise OblixError(ErrorCode.CONFLICT, "Profile conflicts with an existing one.") from exc
+        audit_service.record(
+            self.db,
+            AuditAction.PROFILE_CREATED,
+            actor=actor,
+            client_id=client.id,
+            resource_type="profile",
+            resource_id=profile.id,
+            metadata={
+                "profile_code": profile.profile_code,
+                "supplier": supplier.supplier_code,
+                "environment": env,
+                "status": profile.status,
+                "is_default": profile.is_default,
+            },
+        )
+        self.db.commit()
+        return profile
+
+    def update(
+        self, profile_id: int, data: ProfileUpdate, actor: AdminContext
+    ) -> SupplierApiProfile:
+        profile = self.get(profile_id)
+        patch = data.model_dump(exclude_unset=True)
+        for field, value in list(patch.items()):
+            if value is None:
+                raise OblixError(ErrorCode.VALIDATION_ERROR, f"{field} cannot be null.")
+        if "status" in patch:
+            patch["status"] = patch["status"].value
+        changes = apply_changes(profile, patch)
+        if changes:
+            action = (
+                AuditAction.PROFILE_STATUS_CHANGED
+                if set(changes) == {"status"}
+                else AuditAction.PROFILE_UPDATED
+            )
+            audit_service.record(
+                self.db,
+                action,
+                actor=actor,
+                client_id=profile.client_id,
+                resource_type="profile",
+                resource_id=profile.id,
+                metadata={"changes": changes},
+            )
+            self.db.commit()
+        return profile
+
+    def set_default(self, profile_id: int, actor: AdminContext) -> SupplierApiProfile:
+        profile = self.get(profile_id)
+        if profile.status == ProfileStatus.DISABLED.value:
+            raise OblixError(
+                ErrorCode.VALIDATION_ERROR, "A disabled profile cannot be the default."
+            )
+        if profile.is_default:
+            return profile
+        key = default_key_for(profile.client_id, profile.supplier_id, profile.environment)
+        previous = self.repo.get_by_default_key(key)
+        if previous is not None:
+            previous.default_key = None
+            self.db.flush()
+        profile.default_key = key
+        audit_service.record(
+            self.db,
+            AuditAction.PROFILE_DEFAULT_SET,
+            actor=actor,
+            client_id=profile.client_id,
+            resource_type="profile",
+            resource_id=profile.id,
+            metadata={"previous_default_id": previous.id if previous else None},
+        )
+        self.db.commit()
+        return profile

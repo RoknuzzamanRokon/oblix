@@ -34,6 +34,10 @@ class AuditAction(StrEnum):
     TOKEN_CREATED = "token.created"
     TOKEN_REVOKED = "token.revoked"
     TOKEN_ROTATED = "token.rotated"
+    PROFILE_CREATED = "profile.created"
+    PROFILE_UPDATED = "profile.updated"
+    PROFILE_STATUS_CHANGED = "profile.status_changed"
+    PROFILE_DEFAULT_SET = "profile.default_set"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

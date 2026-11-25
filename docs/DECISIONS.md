@@ -71,3 +71,10 @@ Successful responses return the resource directly. List endpoints return
 RESTRICT` (admins are disabled, never deleted). `client_id` is stored without a foreign key so
 audit history is never blocked or removed by client changes. Audit rows are written in the
 same transaction as the change they describe.
+
+## ADR-016 Profile selection
+For a client request the resolver loads only the authenticated client's profiles for the
+supplier and the token's environment. It uses the default profile if it is `active`,
+otherwise the `active` profile with the lowest priority number. `testing` profiles are
+only used by admin connection tests. No profile → `SUPPLIER_CONNECTION_NOT_CONFIGURED`;
+profiles exist but none usable → `SUPPLIER_CONNECTION_DISABLED`.

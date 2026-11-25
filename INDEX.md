@@ -64,6 +64,11 @@ Map of modules and important files. Updated with every task.
 | `app/api/v1/client/router.py` | `/api/v1/client` router |
 | `app/api/v1/client/me.py` | `GET /api/v1/client/me` |
 | `app/schemas/client_api.py` | Client-facing response models |
+| `app/db/models/profile.py` | `SupplierApiProfile` (client + supplier + environment, `default_key` uniqueness) |
+| `app/repositories/profile_repository.py` | Profile search; `candidates()` scoped by client_id (tenant boundary) |
+| `app/services/profile_service.py` | Create / update / set-default (audited); `choose_profile()` selection rules |
+| `app/schemas/profile.py` | Profile request/response models |
+| `app/api/v1/admin/profiles.py` | `GET/POST /admin/profiles`, `GET/PATCH /{id}`, `POST /{id}/set-default` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -77,9 +82,9 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
-| `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()` |
+| `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()` |
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)

@@ -39,3 +39,9 @@ class ClientScope(StrEnum):
     @classmethod
     def for_operation(cls, operation: str) -> ClientScope:
         return cls(f"ops:{operation}")
+
+
+class ProfileStatus(StrEnum):
+    ACTIVE = "active"
+    TESTING = "testing"  # usable by admin connection tests only, never by client APIs
+    DISABLED = "disabled"

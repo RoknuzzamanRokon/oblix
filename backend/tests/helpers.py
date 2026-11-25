@@ -76,3 +76,23 @@ def make_token(
 
 def bearer(raw: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {raw}"}
+
+
+def make_supplier(
+    db: Session, code: str = "TBO", hosts: list[str] | None = None, ops: list[str] | None = None
+):
+    from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
+
+    supplier = Supplier(
+        supplier_code=code, supplier_name=code.title(), slug=code.lower(), status="active"
+    )
+    supplier.allowed_hosts = [
+        SupplierAllowedHost(host=h) for h in (hosts or [f"api.{code.lower()}.test"])
+    ]
+    supplier.capabilities = [
+        SupplierCapability(capability_code=op, is_supported=True)
+        for op in (ops or ["availability"])
+    ]
+    db.add(supplier)
+    db.commit()
+    return supplier
