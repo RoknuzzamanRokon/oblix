@@ -27,8 +27,14 @@ Map of modules and important files. Updated with every task.
 | `app/core/context.py` | Request-scoped context vars (request id) |
 | `app/middleware/request_context.py` | Request id + safe access log (path only) |
 | `app/api/v1/router.py` | `/api/v1` router aggregation |
-| `app/api/v1/health.py` | `GET /api/v1/health` |
-| `tests/` | Pytest suite (`conftest.py` builds app + TestClient) |
+| `app/api/v1/health.py` | `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (DB) |
+| `app/db/base.py` | `Base` (naming convention), `UTCDateTime`, `BigIntType`, `IntPK`, `TimestampMixin`, `utcnow()` |
+| `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
+| `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
+| `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
+| `alembic/versions/` | Migration scripts (`0001` baseline) |
+| `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
+| `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)
 _Not created yet (T04)._

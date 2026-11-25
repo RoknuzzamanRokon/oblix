@@ -60,3 +60,8 @@ full pipeline and tenant isolation are tested without external dependencies.
 ## ADR-013 Git
 Local repository only (no remote push). Author identity `Oblix Admin`. One commit per
 completed task, after tests and lint pass.
+
+## ADR-014 Response shapes
+Errors always use the envelope `{"success": false, "error": {code, message, details?}, "request_id"}`.
+Successful responses return the resource directly. List endpoints return
+`{"items": [...], "total": n, "page": p, "page_size": s}`.

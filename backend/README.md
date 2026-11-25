@@ -19,11 +19,19 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
+## Database
+```bash
+alembic upgrade head          # create / upgrade backend/data/oblix.db
+alembic revision --autogenerate -m "describe change"   # after model changes
+alembic check                 # verify models and migrations match
+```
+
 ## Run
 ```bash
 uvicorn app.main:app --reload --port 8000 --no-access-log
 ```
 - Health: http://127.0.0.1:8000/api/v1/health
+- Readiness (DB): http://127.0.0.1:8000/api/v1/health/ready
 - API docs (non-production only): http://127.0.0.1:8000/api/docs
 
 ## Checks
