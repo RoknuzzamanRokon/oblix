@@ -21,7 +21,7 @@ export const NAVIGATION: NavSection[] = [
   {
     title: "Connections",
     items: [
-      { label: "Connections", href: "/connections", ready: false, permission: "profiles.read" },
+      { label: "Connections", href: "/connections", ready: true, permission: "profiles.read" },
       { label: "Client Tokens", href: "/tokens", ready: false, permission: "tokens.read" },
     ],
   },

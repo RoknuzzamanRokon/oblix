@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner, Loading, SuccessBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ConnectionList } from "@/features/connections/ConnectionList";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks/useApi";
@@ -57,11 +58,12 @@ export function ClientDetail({ id }: { id: string }) {
               <dd>{formatDateTime(client.updated_at)}</dd>
             </div>
           </dl>
-          <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-            Connections and API tokens for this client will appear here once those modules are enabled.
-          </p>
         </Card>
       </div>
+      <section className="mt-8">
+        <h2 className="mb-3 text-base font-semibold text-slate-900">Connections</h2>
+        <ConnectionList clientId={client.id} />
+      </section>
     </>
   );
 }
