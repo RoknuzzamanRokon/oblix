@@ -13,7 +13,22 @@ Map of modules and important files. Updated with every task.
 | `docs/DEVELOPMENT_WORKFLOW.md` | Branching, commits, testing rules |
 
 ## Backend (`backend/`)
-_Not created yet (T02)._
+| Path | Purpose |
+|------|---------|
+| `backend/README.md` | Backend setup, run and check commands |
+| `backend/pyproject.toml` | Ruff, mypy, pytest configuration |
+| `backend/requirements*.txt` | Pinned runtime / dev dependencies |
+| `backend/.env.example` | Environment variable template (no real values) |
+| `app/main.py` | `create_app()` factory: logging, middleware, error handlers, routers |
+| `app/core/config.py` | `Settings` (pydantic-settings, `OBLIX_` prefix) + `get_settings()` |
+| `app/core/redaction.py` | `redact()` / `redact_text()` — secret masking for logs, errors, audit |
+| `app/core/logging.py` | JSON/text log formatters + mandatory `RedactionFilter` |
+| `app/core/errors.py` | `ErrorCode`, `OblixError`, standard error envelope + handlers |
+| `app/core/context.py` | Request-scoped context vars (request id) |
+| `app/middleware/request_context.py` | Request id + safe access log (path only) |
+| `app/api/v1/router.py` | `/api/v1` router aggregation |
+| `app/api/v1/health.py` | `GET /api/v1/health` |
+| `tests/` | Pytest suite (`conftest.py` builds app + TestClient) |
 
 ## Frontend (`frontend/`)
 _Not created yet (T04)._

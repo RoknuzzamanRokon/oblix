@@ -4,14 +4,15 @@ Last updated: 2026-11-25
 
 ## Completed
 - T01 Repository init + project docs
+- T02 Backend skeleton — FastAPI, config, redacted JSON logging, error envelope, request id, health (11 tests)
 
 ## In progress
 - —
 
 ## Next
-- T02 Backend skeleton (FastAPI, config, logging, health)
 - T03 Database foundation (SQLAlchemy 2 + Alembic + SQLite)
 - T04 Frontend skeleton (Next.js + TS + Tailwind)
+- T05 Admin identity models + seed
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -20,7 +21,7 @@ Last updated: 2026-11-25
 | # | Task | Status |
 |---|------|--------|
 | T01 | Repo init + project docs | done |
-| T02 | Backend skeleton | todo |
+| T02 | Backend skeleton | done |
 | T03 | Database foundation | todo |
 | T04 | Frontend skeleton | todo |
 | T05 | Admin identity models + seed | todo |
