@@ -32,6 +32,9 @@ class RequestContextMiddleware:
                 break
         request_id = incoming if _SAFE_REQUEST_ID.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(request_id)
+        # Also kept on the request state: the outermost 500 handler runs after this
+        # middleware has reset the context variable.
+        scope.setdefault("state", {})["request_id"] = request_id
         started = time.perf_counter()
         status_code = 500
 

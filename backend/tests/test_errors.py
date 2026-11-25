@@ -56,6 +56,7 @@ def test_unhandled_error_does_not_leak(capsys):
     assert body["error"]["code"] == "INTERNAL_ERROR"
     assert "hunter2" not in res.text
     assert "RuntimeError" not in res.text
+    assert body["request_id"] and res.headers["x-request-id"] == body["request_id"]
     out = capsys.readouterr().out
     assert "hunter2" not in out
 

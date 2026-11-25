@@ -105,11 +105,13 @@ class OblixError(Exception):
         self.headers = headers
 
 
-def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
+def error_body(
+    code: str, message: str, details: Any = None, request_id: str | None = None
+) -> dict[str, Any]:
     error: dict[str, Any] = {"code": code, "message": message}
     if details is not None:
         error["details"] = details
-    return {"success": False, "error": error, "request_id": get_request_id()}
+    return {"success": False, "error": error, "request_id": request_id or get_request_id()}
 
 
 def _response(
@@ -163,9 +165,21 @@ async def _http_error_handler(_: Request, exc: Exception) -> JSONResponse:
     return _response(exc.status_code, code, message, headers=headers)
 
 
-async def _unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
-    logger.error("Unhandled exception: %s", type(exc).__name__, exc_info=exc)
-    return _response(500, ErrorCode.INTERNAL_ERROR, "An internal error occurred.")
+async def _unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None)
+    logger.error(
+        "Unhandled exception: %s",
+        type(exc).__name__,
+        exc_info=exc,
+        extra={"request_id": request_id},
+    )
+    return JSONResponse(
+        status_code=500,
+        content=error_body(
+            ErrorCode.INTERNAL_ERROR, "An internal error occurred.", request_id=request_id
+        ),
+        headers={"x-request-id": request_id} if request_id else None,
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
