@@ -30,6 +30,27 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("OBLIX_DATABASE_URL", "DATABASE_URL"),
     )
 
+    # --- Admin sessions ----------------------------------------------------------
+    session_cookie_name: str = "oblix_session"
+    csrf_cookie_name: str = "oblix_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    session_ttl_hours: int = 12
+    session_idle_minutes: int = 60
+    cookie_secure: bool | None = None  # None -> secure only in production
+
+    # --- Login protection --------------------------------------------------------
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
+    login_ip_max_attempts: int = 20
+    login_ip_window_seconds: int = 300
+
+    # Proxies whose X-Forwarded-For header is trusted (Next.js dev server runs locally).
+    trusted_proxies: list[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.is_production if self.cookie_secure is None else self.cookie_secure
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

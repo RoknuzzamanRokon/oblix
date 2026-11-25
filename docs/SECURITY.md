@@ -22,6 +22,16 @@
 | SSRF | Supplier host allowlist, HTTPS, private IP block |
 | Audit | Credential changes, token create/revoke/rotate, profile/status changes, logins |
 
+## Admin login
+- Same error for unknown email, wrong password, disabled or locked account.
+- 5 consecutive failures lock the account for 15 minutes.
+- 20 login attempts per IP per 5 minutes (in-memory; move to Redis for multi-instance).
+- Session cookie `oblix_session`: HttpOnly, SameSite=Lax, Secure in production.
+- CSRF cookie `oblix_csrf` (readable by JS) must be echoed in `X-CSRF-Token` on
+  POST/PUT/PATCH/DELETE; compared against a hash stored in the session row.
+- Sessions expire after 12 h absolute or 60 min idle; disabling an admin revokes access
+  on the next request.
+
 ## Secret handling in code
 - Decryption only inside the credential service / loader.
 - Plaintext lives in memory only for the duration of one supplier call.
