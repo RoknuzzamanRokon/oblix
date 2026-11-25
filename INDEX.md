@@ -65,10 +65,15 @@ Map of modules and important files. Updated with every task.
 | `frontend/README.md` | Setup, run and check commands |
 | `next.config.ts` | `/api/*` rewrite to FastAPI (`OBLIX_BACKEND_URL`), security headers |
 | `src/app/layout.tsx` | Root layout, metadata |
-| `src/app/(dashboard)/layout.tsx` | Dashboard shell (sidebar + main) |
+| `src/proxy.ts` | Optimistic redirect to `/login` when no session cookie (backend still enforces) |
+| `src/app/login/page.tsx` | Sign-in page |
+| `src/app/(dashboard)/layout.tsx` | Dashboard shell wrapped in `AuthProvider` |
 | `src/app/(dashboard)/page.tsx` | Overview page |
 | `src/components/` | Shared UI: `Sidebar`, `PageHeader`, `Card`, `StatusPill` |
-| `src/features/` | Feature components (`SystemStatus`) |
-| `src/lib/api.ts` | `apiFetch()` + `ApiError` (parses OBLIX error envelope) |
-| `src/lib/navigation.ts` | Sidebar navigation config (`ready` flag per item) |
-| `src/types/api.ts` | Shared API types |
+| `src/features/SystemStatus.tsx` | Backend health card |
+| `src/features/auth/AuthProvider.tsx` | Loads `/admin/auth/me`, `useAuth()` (`admin`, `can()`, `logout()`), redirects on 401 |
+| `src/features/auth/LoginForm.tsx` | Login form (safe `next` redirect) |
+| `src/features/auth/RequirePermission.tsx` | Permission-gated rendering, `NoAccess` |
+| `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
+| `src/lib/navigation.ts` | Sidebar navigation config (`ready`, `permission` per item) |
+| `src/types/` | Shared API types (`api.ts`, `auth.ts`) |
