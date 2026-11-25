@@ -82,11 +82,18 @@ Map of modules and important files. Updated with every task.
 | `src/app/login/page.tsx` | Sign-in page |
 | `src/app/(dashboard)/layout.tsx` | Dashboard shell wrapped in `AuthProvider` |
 | `src/app/(dashboard)/page.tsx` | Overview page |
-| `src/components/` | Shared UI: `Sidebar`, `PageHeader`, `Card`, `StatusPill` |
+| `src/app/(dashboard)/clients/` | Client list + `[id]` detail pages |
+| `src/app/(dashboard)/suppliers/` | Supplier list + `[id]` detail pages |
+| `src/components/` | Shared UI: `Sidebar`, `PageHeader`, `Card`, `StatusPill` (`Status`, `statusTone`) |
+| `src/components/ui/` | Primitives: `Button`, `Field`/`TextInput`/`TextArea`/`Select`, `Modal`, `Table`, `Pagination`, feedback banners |
+| `src/features/clients/` | `ClientList`, `CreateClientModal`, `ClientDetail` (edit + status) |
+| `src/features/suppliers/` | `SupplierList`, `CreateSupplierModal`, `SupplierDetail` (info, capabilities, allowed hosts) |
+| `src/lib/hooks/useApi.ts` | `useApi()` GET hook with reload, `useDebounced()`, `buildQuery()` |
+| `src/lib/format.ts` | `formatDateTime()` for UTC timestamps |
 | `src/features/SystemStatus.tsx` | Backend health card |
 | `src/features/auth/AuthProvider.tsx` | Loads `/admin/auth/me`, `useAuth()` (`admin`, `can()`, `logout()`), redirects on 401 |
 | `src/features/auth/LoginForm.tsx` | Login form (safe `next` redirect) |
 | `src/features/auth/RequirePermission.tsx` | Permission-gated rendering, `NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
 | `src/lib/navigation.ts` | Sidebar navigation config (`ready`, `permission` per item) |
-| `src/types/` | Shared API types (`api.ts`, `auth.ts`) |
+| `src/types/` | Shared API types (`api.ts`, `auth.ts`, `registry.ts`) |

@@ -14,8 +14,8 @@ export const NAVIGATION: NavSection[] = [
   {
     title: "Registry",
     items: [
-      { label: "Clients", href: "/clients", ready: false, permission: "clients.read" },
-      { label: "Suppliers", href: "/suppliers", ready: false, permission: "suppliers.read" },
+      { label: "Clients", href: "/clients", ready: true, permission: "clients.read" },
+      { label: "Suppliers", href: "/suppliers", ready: true, permission: "suppliers.read" },
     ],
   },
   {
