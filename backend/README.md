@@ -26,6 +26,14 @@ alembic revision --autogenerate -m "describe change"   # after model changes
 alembic check                 # verify models and migrations match
 ```
 
+## First administrator
+```bash
+python -m app.cli sync-rbac                       # built-in roles + permissions
+python -m app.cli create-admin --email you@example.com --name "Your Name"   # prompts for password
+```
+Roles: `super_admin`, `admin`, `operator`, `read_only` (see `app/core/permissions.py`).
+Passwords: min 12 chars, at least three of lowercase / uppercase / digits / symbols.
+
 ## Run
 ```bash
 uvicorn app.main:app --reload --port 8000 --no-access-log

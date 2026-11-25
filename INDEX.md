@@ -25,6 +25,14 @@ Map of modules and important files. Updated with every task.
 | `app/core/logging.py` | JSON/text log formatters + mandatory `RedactionFilter` |
 | `app/core/errors.py` | `ErrorCode`, `OblixError`, standard error envelope + handlers |
 | `app/core/context.py` | Request-scoped context vars (request id) |
+| `app/core/permissions.py` | RBAC catalogue: `Perm` enum + built-in role grants |
+| `app/core/security.py` | Argon2id password hashing, strength rules, random secrets, constant-time compare |
+| `app/cli.py` | Management CLI: `sync-rbac`, `create-admin` |
+| `app/db/enums.py` | Status enums stored as VARCHAR |
+| `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
+| `app/repositories/admin_repository.py` | Admin/role/permission/session queries |
+| `app/services/rbac_service.py` | `sync_rbac()` — idempotent DB sync with the catalogue |
+| `app/services/admin_service.py` | `create_admin()` with validation |
 | `app/middleware/request_context.py` | Request id + safe access log (path only) |
 | `app/api/v1/router.py` | `/api/v1` router aggregation |
 | `app/api/v1/health.py` | `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (DB) |
@@ -32,7 +40,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
 | `tests/` | Pytest suite |
 

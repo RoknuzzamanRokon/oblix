@@ -7,14 +7,15 @@ Last updated: 2026-11-25
 - T02 Backend skeleton — FastAPI, config, redacted JSON logging, error envelope, request id, health (11 tests)
 - T03 Database foundation — SQLAlchemy 2, UTC type, SQLite FK/WAL pragmas, Alembic baseline, per-test migrated DB, models-vs-migrations check
 - T04 Frontend skeleton — Next.js 16 + TS + Tailwind 4, dashboard shell, /api rewrite proxy, apiFetch, system status card
+- T05 Admin identity — admin/role/permission/session models (migration 0002), RBAC catalogue + sync, Argon2id, `create-admin` CLI (25 tests)
 
 ## In progress
 - —
 
 ## Next
-- T05 Admin identity models + seed
 - T06 Admin auth + RBAC
 - T07 Audit log service
+- T08 Frontend login + protected layout
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -26,7 +27,7 @@ Last updated: 2026-11-25
 | T02 | Backend skeleton | done |
 | T03 | Database foundation | done |
 | T04 | Frontend skeleton | done |
-| T05 | Admin identity models + seed | todo |
+| T05 | Admin identity models + seed | done |
 | T06 | Admin auth + RBAC | todo |
 | T07 | Audit log service | todo |
 | T08 | Frontend login + protected layout | todo |
