@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = 15
     login_ip_max_attempts: int = 20
     login_ip_window_seconds: int = 300
+
+    # --- Client API tokens -------------------------------------------------------
+    # HMAC key for hashing client tokens. Generate with: python -m app.cli generate-secrets
+    token_pepper: SecretStr | None = None
+    token_default_expiry_days: int = 365
 
     # Proxies whose X-Forwarded-For header is trusted (Next.js dev server runs locally).
     trusted_proxies: list[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])

@@ -4,6 +4,7 @@ import os
 
 os.environ.setdefault("OBLIX_ENVIRONMENT", "test")
 os.environ.setdefault("OBLIX_LOG_JSON", "true")
+os.environ.setdefault("OBLIX_TOKEN_PEPPER", "test-pepper-0123456789-abcdefghijklmnopqrstuvwxyz")
 
 import shutil
 from collections.abc import Iterator

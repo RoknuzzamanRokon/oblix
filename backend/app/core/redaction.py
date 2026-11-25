@@ -33,7 +33,8 @@ SENSITIVE_KEY_PARTS: tuple[str, ...] = (
 # Patterns that look like secrets inside free text.
 _TEXT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+"),
-    re.compile(r"\boblix_(?:sandbox|production)_[A-Za-z0-9_-]+"),
+    # Full OBLIX client tokens: keep the identifying prefix, drop the secret part.
+    re.compile(r"\b(oblix_(?:sandbox|production)_[a-z0-9]{8})_[A-Za-z0-9_-]{16,}"),
     re.compile(
         r"(?i)\b(password|passwd|secret|token|api[_-]?key|client_secret|access_token)"
         r"(\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|[^\s&,;]+)"
@@ -49,7 +50,7 @@ def is_sensitive_key(key: str) -> bool:
 def redact_text(text: str) -> str:
     """Mask secret-looking substrings in free text."""
     result = _TEXT_PATTERNS[0].sub(lambda m: f"{m.group(1)} {REDACTED}", text)
-    result = _TEXT_PATTERNS[1].sub(REDACTED, result)
+    result = _TEXT_PATTERNS[1].sub(lambda m: f"{m.group(1)}_{REDACTED}", result)
     result = _TEXT_PATTERNS[2].sub(lambda m: f"{m.group(1)}{m.group(2)}{REDACTED}", result)
     return result
 

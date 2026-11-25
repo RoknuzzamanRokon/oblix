@@ -31,6 +31,9 @@ class AuditAction(StrEnum):
     SUPPLIER_STATUS_CHANGED = "supplier.status_changed"
     SUPPLIER_CAPABILITIES_UPDATED = "supplier.capabilities_updated"
     SUPPLIER_ALLOWED_HOSTS_UPDATED = "supplier.allowed_hosts_updated"
+    TOKEN_CREATED = "token.created"
+    TOKEN_REVOKED = "token.revoked"
+    TOKEN_ROTATED = "token.rotated"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

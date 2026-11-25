@@ -14,14 +14,15 @@ Last updated: 2026-11-25
 - T09 Clients API — `clients` table (migration 0004), list/search/filter/paginate, create, get, patch, status; immutable code; audited (52 tests)
 - T10 Suppliers API — suppliers, capabilities, allowed hosts (migration 0005), immutable code/slug, SSRF host validation, audited (81 tests)
 - T11 Clients & Suppliers UI — list (search, status filter, pagination), create modal, detail/edit pages, capabilities and allowed-hosts editors; UI primitives
+- T12 Client API tokens — `client_api_tokens` (migration 0006), HMAC-SHA256 with pepper, env-bound, scopes, default 365-day expiry, show-once raw token, revoke, rotate, audited (90 tests)
 
 ## In progress
 - —
 
 ## Next
-- T12 Client API tokens
 - T13 Client token auth + /client/me
 - T14 Connection profiles
+- T15 Encryption service
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -40,7 +41,7 @@ Last updated: 2026-11-25
 | T09 | Clients CRUD API | done |
 | T10 | Suppliers + capabilities + allowed hosts | done |
 | T11 | Clients & Suppliers UI | done |
-| T12 | Client API tokens | todo |
+| T12 | Client API tokens | done |
 | T13 | Client token auth + /client/me | todo |
 | T14 | Connection profiles | todo |
 | T15 | Encryption service (AES-256-GCM keyring) | todo |

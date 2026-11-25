@@ -31,6 +31,14 @@ def _cmd_sync_rbac(_: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_generate_secrets(_: argparse.Namespace) -> int:
+    import secrets
+
+    print("# Add these lines to backend/.env (keep them secret, never commit them).")
+    print(f"OBLIX_TOKEN_PEPPER={secrets.token_urlsafe(48)}")
+    return 0
+
+
 def _read_password(args: argparse.Namespace) -> str:
     if args.password_stdin:
         return sys.stdin.readline().rstrip("\r\n")
@@ -64,6 +72,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_sync = sub.add_parser("sync-rbac", help="Create/update built-in roles and permissions")
     p_sync.set_defaults(func=_cmd_sync_rbac)
+
+    p_secrets = sub.add_parser("generate-secrets", help="Print new random secrets for .env")
+    p_secrets.set_defaults(func=_cmd_generate_secrets)
 
     p_admin = sub.add_parser("create-admin", help="Create an administrator")
     p_admin.add_argument("--email", required=True)

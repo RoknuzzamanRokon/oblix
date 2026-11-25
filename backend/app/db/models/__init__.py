@@ -12,6 +12,7 @@ from app.db.models.iam import (
     RolePermission,
 )
 from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
+from app.db.models.token import ClientApiToken
 
 __all__ = [
     "AdminSession",
@@ -20,6 +21,7 @@ __all__ = [
     "AuditLog",
     "Base",
     "Client",
+    "ClientApiToken",
     "Permission",
     "Role",
     "RolePermission",

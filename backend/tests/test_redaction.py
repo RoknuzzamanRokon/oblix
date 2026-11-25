@@ -8,7 +8,10 @@ from app.core.redaction import REDACTED, redact, redact_text
 def test_redact_text_patterns():
     assert "abc.def" not in redact_text("Authorization: Bearer abc.def")
     assert "hunter2" not in redact_text("login failed password=hunter2 user=x")
-    assert "XYZ123" not in redact_text("token used oblix_production_ab12_XYZ123")
+    token = "oblix_production_ab12cd34_" + "x" * 43
+    redacted = redact_text(f"token used {token}")
+    assert "x" * 43 not in redacted
+    assert "oblix_production_ab12cd34_" in redacted
     assert "user=x" in redact_text("password=hunter2 user=x")
 
 

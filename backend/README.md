@@ -26,6 +26,13 @@ alembic revision --autogenerate -m "describe change"   # after model changes
 alembic check                 # verify models and migrations match
 ```
 
+## Secrets
+```bash
+python -m app.cli generate-secrets    # prints OBLIX_TOKEN_PEPPER=... -> paste into .env
+```
+Without `OBLIX_TOKEN_PEPPER` the API starts in development (client tokens disabled) but
+refuses to start in production.
+
 ## First administrator
 ```bash
 python -m app.cli sync-rbac                       # built-in roles + permissions
