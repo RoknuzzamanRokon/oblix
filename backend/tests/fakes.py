@@ -53,3 +53,31 @@ def connection(
         timeout_seconds=5,
         retry_limit=0,
     )
+
+
+# --- a test adapter used by configuration / resolver tests ---------------------------
+
+from app.core.operations import SupplierOperation  # noqa: E402
+from app.db.enums import CredentialType  # noqa: E402
+from app.supplier_adapters.base.adapter import SupplierAdapter  # noqa: E402
+from app.supplier_adapters.base.contract import (  # noqa: E402
+    AdapterContract,
+    AuthType,
+    CredentialRequirement,
+    OperationSpec,
+)
+
+
+class AcmeAdapter(SupplierAdapter):
+    contract = AdapterContract(
+        slug="acme",
+        display_name="Acme Hotels (test)",
+        auth_types=(AuthType.BASIC, AuthType.API_KEY, AuthType.OAUTH2_CLIENT_CREDENTIALS),
+        credentials=(CredentialRequirement("agency_code", CredentialType.OTHER, "Agency code"),),
+        operations={
+            SupplierOperation.AVAILABILITY: OperationSpec("/v1/availability"),
+            SupplierOperation.SEARCH: OperationSpec("/v1/search", http_method="GET"),
+            SupplierOperation.BOOKING: OperationSpec("/v1/bookings"),
+        },
+        auth_config_keys=("agency_header",),
+    )

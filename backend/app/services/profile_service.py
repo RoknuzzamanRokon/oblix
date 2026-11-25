@@ -7,9 +7,12 @@ from collections.abc import Sequence
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import ErrorCode, OblixError
+from app.core.url_safety import UnsafeUrlError, validate_base_url
 from app.db.enums import ProfileStatus
 from app.db.models.profile import SupplierApiProfile, default_key_for
+from app.db.models.supplier import Supplier
 from app.repositories.client_repository import ClientRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.repositories.supplier_repository import SupplierRepository
@@ -36,6 +39,7 @@ def profile_out(p: SupplierApiProfile) -> ProfileOut:
         status=p.status,
         priority=p.priority,
         is_default=p.is_default,
+        base_url=p.base_url,
         timeout_seconds=p.timeout_seconds,
         retry_limit=p.retry_limit,
         created_at=p.created_at,
@@ -69,6 +73,19 @@ def choose_profile(
 
 
 CLIENT_USABLE = frozenset({ProfileStatus.ACTIVE.value})
+
+
+def checked_base_url(url: str | None, supplier: Supplier) -> str | None:
+    if url is None or not url.strip():
+        return None
+    try:
+        return validate_base_url(
+            url,
+            [h.host for h in supplier.allowed_hosts],
+            allow_loopback=not get_settings().is_production,
+        )
+    except UnsafeUrlError as exc:
+        raise OblixError(ErrorCode.VALIDATION_ERROR, f"base_url: {exc}") from exc
 
 
 class ProfileService:
@@ -111,6 +128,7 @@ class ProfileService:
             status=data.status.value,
             priority=data.priority,
             default_key=key if make_default else None,
+            base_url=checked_base_url(data.base_url, supplier),
             timeout_seconds=data.timeout_seconds,
             retry_limit=data.retry_limit,
         )
@@ -142,8 +160,10 @@ class ProfileService:
     ) -> SupplierApiProfile:
         profile = self.get(profile_id)
         patch = data.model_dump(exclude_unset=True)
+        if "base_url" in patch:
+            patch["base_url"] = checked_base_url(patch["base_url"], profile.supplier)
         for field, value in list(patch.items()):
-            if value is None:
+            if value is None and field != "base_url":
                 raise OblixError(ErrorCode.VALIDATION_ERROR, f"{field} cannot be null.")
         if "status" in patch:
             patch["status"] = patch["status"].value

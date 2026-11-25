@@ -23,6 +23,7 @@ class ProfileCreate(BaseModel):
         description="Default profile for client/supplier/environment. "
         "Omitted: becomes default if it is the first one.",
     )
+    base_url: str | None = Field(default=None, max_length=500)
     timeout_seconds: int = Field(default=30, ge=1, le=300)
     retry_limit: int = Field(default=1, ge=0, le=5)
 
@@ -33,6 +34,9 @@ class ProfileUpdate(BaseModel):
     profile_name: Name | None = None
     status: ProfileStatus | None = None
     priority: int | None = Field(default=None, ge=0, le=10_000)
+    base_url: str | None = Field(
+        default=None, max_length=500, description="Empty string clears it."
+    )
     timeout_seconds: int | None = Field(default=None, ge=1, le=300)
     retry_limit: int | None = Field(default=None, ge=0, le=5)
 
@@ -52,6 +56,7 @@ class ProfileOut(BaseModel):
     status: str
     priority: int
     is_default: bool
+    base_url: str | None
     timeout_seconds: int
     retry_limit: int
     created_at: datetime

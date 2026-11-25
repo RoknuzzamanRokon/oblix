@@ -20,14 +20,15 @@ Last updated: 2026-11-25
 - T15 Encryption — AES-256-GCM keyring (env or secret file), versioned blobs, AAD binding to profile+key, rotation support, startup checks (140 tests)
 - T16 Credential vault — `supplier_credentials` (migration 0008), write-only values, masked listing, audited set/remove, `load_secrets()` for required keys only, cross-profile ciphertext rejection, `reencrypt-credentials` CLI (154 tests)
 - T17 Adapter framework — contracts (auth types, required credentials, operations), `ResolvedConnection`, auth strategies incl. cached OAuth2, base adapter with passthrough + safe error mapping, registry, `GET /admin/adapters` (170 tests)
+- T18 Endpoint + auth config — profile `base_url`, endpoint overrides, auth config per adapter contract (no secrets), OAuth2 token endpoint, SSRF validation of every URL/path, readiness report, required/missing credentials (189 tests)
 
 ## In progress
 - —
 
 ## Next
-- T18 Endpoint + auth configuration
 - T19 Connection resolver + HTTPX executor
 - T20 Client connection APIs
+- T21 Mock supplier + E2E isolation tests
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -52,7 +53,7 @@ Last updated: 2026-11-25
 | T15 | Encryption service (AES-256-GCM keyring) | done |
 | T16 | Credential vault API | done |
 | T17 | Adapter registry + base classes | done |
-| T18 | Endpoint + auth configuration | todo |
+| T18 | Endpoint + auth configuration | done |
 | T19 | Connection resolver + HTTPX executor | todo |
 | T20 | Client connection APIs | todo |
 | T21 | Mock supplier + E2E isolation tests | todo |

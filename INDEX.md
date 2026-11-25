@@ -85,6 +85,11 @@ Map of modules and important files. Updated with every task.
 | `app/supplier_adapters/registry.py` | Adapter registry by slug, `BUILTIN_MODULES` |
 | `app/supplier_adapters/suppliers/` | Concrete supplier adapters |
 | `app/api/v1/admin/adapters.py` | `GET /admin/adapters` (contracts) |
+| `app/db/models/connection_config.py` | `SupplierEndpointConfig` (per-operation overrides), `SupplierAuthConfig` (non-secret) |
+| `app/connection_manager/endpoint_loader.py` | Effective endpoints = adapter defaults + overrides; base URL / path SSRF validation |
+| `app/services/connection_config_service.py` | Endpoint overrides, auth config validation, readiness report |
+| `app/schemas/connection_config.py` | Endpoint / auth / readiness models |
+| `app/api/v1/admin/connection_config.py` | `GET/PUT /admin/profiles/{id}/endpoints`, `GET/PUT /{id}/auth`, `GET /{id}/readiness` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -98,10 +103,10 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
 | `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()`, `make_supplier()`, `make_profile()`, `set_credentials()` |
-| `tests/fakes.py` | `FakeHttp`, `connection()` builders for adapter tests |
+| `tests/fakes.py` | `FakeHttp`, `connection()`, `AcmeAdapter` test adapter (fixture `acme_adapter`) |
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)

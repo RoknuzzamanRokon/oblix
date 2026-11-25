@@ -38,6 +38,8 @@ class SupplierApiProfile(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default=ProfileStatus.ACTIVE.value)
     priority: Mapped[int] = mapped_column(Integer, default=100)
     default_key: Mapped[str | None] = mapped_column(String(120))
+    # Profile-specific supplier base URL (validated against the supplier's allowed hosts).
+    base_url: Mapped[str | None] = mapped_column(String(500))
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=30)
     retry_limit: Mapped[int] = mapped_column(Integer, default=1)
 

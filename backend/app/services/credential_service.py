@@ -104,6 +104,10 @@ class CredentialService:
         for key in removed:
             self.db.delete(existing[key])
 
+        if changed or removed:
+            from app.supplier_adapters.base.auth import invalidate_cached_tokens
+
+            invalidate_cached_tokens(profile.id)
         if changed:
             audit_service.record(
                 self.db,

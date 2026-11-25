@@ -10,6 +10,7 @@ from app.api.v1.admin import (
     audit,
     auth,
     clients,
+    connection_config,
     credentials,
     profiles,
     suppliers,
@@ -26,3 +27,4 @@ admin_router.include_router(tokens.router)
 admin_router.include_router(profiles.router)
 admin_router.include_router(credentials.router)
 admin_router.include_router(adapters.router)
+admin_router.include_router(connection_config.router)

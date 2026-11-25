@@ -78,3 +78,10 @@ supplier and the token's environment. It uses the default profile if it is `acti
 otherwise the `active` profile with the lowest priority number. `testing` profiles are
 only used by admin connection tests. No profile → `SUPPLIER_CONNECTION_NOT_CONFIGURED`;
 profiles exist but none usable → `SUPPLIER_CONNECTION_DISABLED`.
+
+## ADR-017 Endpoint resolution
+A profile has one `base_url`. Each adapter operation has a default path in code. A row in
+`supplier_endpoint_configs` overrides base URL, path, method, content type or adds
+non-secret `extra_config` for one operation. Effective URL = base + path, validated
+against the supplier's allowed hosts on save and again on every request. The runtime
+OAuth2 access token is cached in memory only (no `token_expires_at` column).

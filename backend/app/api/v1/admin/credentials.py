@@ -10,6 +10,7 @@ from app.api.deps import DbSession, require_permission
 from app.core.permissions import Perm
 from app.schemas.credential import CredentialList, CredentialsUpdate
 from app.services.auth_service import AdminContext
+from app.services.connection_config_service import ConnectionConfigService
 from app.services.credential_service import CredentialService
 from app.services.profile_service import ProfileService
 
@@ -20,8 +21,13 @@ Writer = Annotated[AdminContext, Depends(require_permission(Perm.CREDENTIALS_WRI
 
 
 def _listing(db: DbSession, profile_id: int) -> CredentialList:
+    profile = ProfileService(db).get(profile_id)
+    report = ConnectionConfigService(db).report(profile)
     return CredentialList(
-        profile_id=profile_id, credentials=CredentialService(db).list_status(profile_id)
+        profile_id=profile_id,
+        credentials=CredentialService(db).list_status(profile_id),
+        required_keys=report.required_credentials,
+        missing_keys=report.missing_credentials,
     )
 
 

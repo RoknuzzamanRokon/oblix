@@ -82,3 +82,14 @@ def app(session_factory: sessionmaker[Session]) -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
+
+
+@pytest.fixture
+def acme_adapter() -> Iterator[type]:
+    from app.supplier_adapters import registry
+
+    from .fakes import AcmeAdapter
+
+    registry.register(AcmeAdapter)
+    yield AcmeAdapter
+    registry.unregister("acme")
