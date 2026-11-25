@@ -1,6 +1,6 @@
 # OBLIX — Status
 
-Last updated: 2026-11-25
+Last updated: 2026-11-25 — MVP release candidate `v0.1.0-rc.1`
 
 ## Completed
 - T01 Repository init + project docs
@@ -27,17 +27,22 @@ Last updated: 2026-11-25
 - T22 Connection tests — `connection_test_logs` (migration 0010), `POST /admin/profiles/{id}/test` (active or testing profiles), sanitized result, history endpoint, audited (221 tests)
 - T24 Connections dashboard — list with filters, create modal, detail page (settings + set default, write-only credential form with masked list, auth config, endpoint overrides, readiness, connection tests); client detail shows its connections
 - T25 Tokens / audit / overview — `GET /admin/dashboard`, overview cards, tokens page (issue with scopes + expiry, show-once modal, revoke, rotate), client token section, audit log viewer, administrators & roles page (222 tests)
+- T26 MVP verification — fresh-clone setup test (found and fixed `.env` leaking into tests), MySQL DDL rendered for all 18 tables, live end-to-end run with the mock supplier, docs/API.md and docs/DATABASE.md
 
 ## In progress
 - —
 
 ## Next
-- T23 First real supplier adapter (TBO)
-- T26 MVP verification + v0.1.0
+- T23 TBO adapter as soon as the API documentation and sandbox credentials arrive, then tag `v0.1.0`
+- Phase 11: more suppliers and operations
+- Phase 12: MySQL rehearsal, backups, key-rotation drill, HTTPS deployment (Linux), monitoring,
+  load tests, security review; move rate limiter and idempotency store to Redis/DB before
+  running more than one backend instance
 
 ## Blocked
-- T23 First real supplier adapter (TBO)
-- T26 MVP verification + v0.1.0 — needs TBO API documentation and sandbox credentials.
+- T23 First real supplier adapter (TBO) — needs (1) which TBO API: TBO Holidays Hotel API or
+  Travel Boutique Online (Authenticate → TokenId), (2) API documentation, (3) sandbox
+  credentials. Everything else is ready: supplier `TBO`, allowed hosts, profiles, credentials.
 
 ## Full task list
 | # | Task | Status |
@@ -67,4 +72,20 @@ Last updated: 2026-11-25
 | T23 | First real supplier adapter (TBO) | blocked |
 | T24 | Dashboard: connections/credentials/endpoints | done |
 | T25 | Dashboard: tokens/audit/overview | done |
-| T26 | MVP verification + v0.1.0 | todo |
+| T26 | MVP verification + v0.1.0 | done (rc.1; final tag after T23) |
+
+## MVP Definition of Done (blueprint section 21)
+| Item | Status | Evidence |
+|---|---|---|
+| Admin can create a client and supplier | ✅ | `tests/test_clients.py`, `tests/test_suppliers.py`, UI pages |
+| Admin can create a connection profile | ✅ | `tests/test_profiles.py`, `/connections` |
+| Encrypted credentials + endpoint configuration | ✅ | `tests/test_credentials.py`, `tests/test_connection_config.py` |
+| Create and revoke client API tokens | ✅ | `tests/test_tokens_admin.py`, `/tokens` |
+| External Python app authenticates with its token | ✅ | `scripts/example_client.py`, live run |
+| OBLIX resolves the correct client-specific profile | ✅ | `tests/test_resolver_executor.py` |
+| Adapter uses that profile's credentials | ✅ | `tests/test_e2e_isolation.py` |
+| Two clients on the same supplier stay isolated | ✅ | `tests/test_e2e_isolation.py`, live run (XA vs YA) |
+| Secrets not exposed in API responses or logs | ✅ | redaction, audit, E2E leak checks |
+| First supplier operation works against a test environment | ✅ mock / ⏳ TBO | mock supplier adapter; TBO blocked (T23) |
+| SQLite migrations, tests, local setup instructions | ✅ | fresh-clone run: 222 tests pass |
+| Structure supports MySQL later | ✅ | `alembic upgrade head --sql` for MySQL renders all tables |

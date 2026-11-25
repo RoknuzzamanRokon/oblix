@@ -15,26 +15,50 @@ OBLIX client token; they never see supplier passwords.
 
 No Docker. Both apps run as native local processes.
 
+## Quick start (local)
+
+Requirements: Python 3.12+ (3.13 recommended), Node.js 20+.
+
+### 1. Backend
+```powershell
+cd backend
+py -3.13 -m venv .venv; .venv\Scripts\Activate.ps1        # Linux: python3.13 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env                                # Linux: cp .env.example .env
+python -m app.cli generate-secrets                         # paste the printed lines into .env
+alembic upgrade head
+python -m app.cli create-admin --email you@example.com --name "Your Name"
+uvicorn app.main:app --reload --port 8000 --no-access-log
+```
+
+### 2. Frontend
+```bash
+cd frontend
+npm install
+npm run dev            # http://localhost:3000
+```
+
+### 3. Try it end to end (optional)
+```bash
+cd backend
+python scripts/mock_supplier.py                      # fake supplier on :9100
+python scripts/demo_seed.py --email you@example.com   # demo clients, profiles, tokens
+OBLIX_TOKEN=oblix_sandbox_... python scripts/example_client.py
+```
+
+### Checks
+```bash
+cd backend  && ruff check . && ruff format --check . && mypy app && pytest
+cd frontend && npm run lint && npm run typecheck && npm run build
+```
+
 ## Documentation
 
 - [INDEX.md](INDEX.md) — module and file map
-- [STATUS.md](STATUS.md) — task progress
+- [STATUS.md](STATUS.md) — task progress and MVP checklist
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/DECISIONS.md](docs/DECISIONS.md) — architecture decision records
+- [docs/API.md](docs/API.md)
+- [docs/DATABASE.md](docs/DATABASE.md)
 - [docs/SECURITY.md](docs/SECURITY.md)
+- [docs/DECISIONS.md](docs/DECISIONS.md) — architecture decision records
 - [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md)
-
-## Quick start (local)
-
-1. Backend — see [backend/README.md](backend/README.md)
-   ```bash
-   cd backend && python -m venv .venv && .venv\Scripts\activate   # Linux: source .venv/bin/activate
-   pip install -r requirements-dev.txt && copy .env.example .env
-   alembic upgrade head
-   uvicorn app.main:app --reload --port 8000 --no-access-log
-   ```
-2. Frontend — see [frontend/README.md](frontend/README.md)
-   ```bash
-   cd frontend && npm install && npm run dev
-   ```
-3. Open http://localhost:3000

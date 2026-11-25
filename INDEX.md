@@ -10,6 +10,8 @@ Map of modules and important files. Updated with every task.
 | `docs/ARCHITECTURE.md` | System architecture and module boundaries |
 | `docs/DECISIONS.md` | Architecture decision records (ADR) |
 | `docs/SECURITY.md` | Security controls and secret handling rules |
+| `docs/API.md` | Endpoint reference, envelopes, error codes, Python example |
+| `docs/DATABASE.md` | Tables, portability rules, MySQL migration checklist |
 | `docs/DEVELOPMENT_WORKFLOW.md` | Branching, commits, testing rules |
 
 ## Backend (`backend/`)
