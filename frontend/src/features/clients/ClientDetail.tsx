@@ -11,12 +11,14 @@ import { ErrorBanner, Loading, SuccessBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { ConnectionList } from "@/features/connections/ConnectionList";
+import { TokenList } from "@/features/tokens/TokenList";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks/useApi";
 import type { Client, ClientStatus } from "@/types/registry";
 
 export function ClientDetail({ id }: { id: string }) {
+  const { can } = useAuth();
   const { data: client, error, loading, setData } = useApi<Client>(`/api/v1/admin/clients/${encodeURIComponent(id)}`);
 
   if (loading && !client) return <Loading />;
@@ -64,6 +66,12 @@ export function ClientDetail({ id }: { id: string }) {
         <h2 className="mb-3 text-base font-semibold text-slate-900">Connections</h2>
         <ConnectionList clientId={client.id} />
       </section>
+      {can("tokens.read") ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-base font-semibold text-slate-900">API tokens</h2>
+          <TokenList clientId={client.id} />
+        </section>
+      ) : null}
     </>
   );
 }

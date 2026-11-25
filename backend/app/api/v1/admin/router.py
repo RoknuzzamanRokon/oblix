@@ -13,6 +13,7 @@ from app.api.v1.admin import (
     connection_config,
     connection_tests,
     credentials,
+    dashboard,
     profiles,
     suppliers,
     tokens,
@@ -30,3 +31,4 @@ admin_router.include_router(credentials.router)
 admin_router.include_router(adapters.router)
 admin_router.include_router(connection_config.router)
 admin_router.include_router(connection_tests.router)
+admin_router.include_router(dashboard.router)

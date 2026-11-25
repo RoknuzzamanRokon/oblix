@@ -26,18 +26,17 @@ Last updated: 2026-11-25
 - T21 Mock supplier + E2E — `mock` adapter (dev only), `scripts/mock_supplier.py`, `demo_seed.py`, `example_client.py`; E2E isolation suite through admin + client APIs; live HTTP run verified (XCLIENT→XA, YCLIENT→YA, no secrets in logs) (215 tests)
 - T22 Connection tests — `connection_test_logs` (migration 0010), `POST /admin/profiles/{id}/test` (active or testing profiles), sanitized result, history endpoint, audited (221 tests)
 - T24 Connections dashboard — list with filters, create modal, detail page (settings + set default, write-only credential form with masked list, auth config, endpoint overrides, readiness, connection tests); client detail shows its connections
+- T25 Tokens / audit / overview — `GET /admin/dashboard`, overview cards, tokens page (issue with scopes + expiry, show-once modal, revoke, rotate), client token section, audit log viewer, administrators & roles page (222 tests)
 
 ## In progress
 - —
 
 ## Next
 - T23 First real supplier adapter (TBO)
-- T25 Dashboard: tokens/audit/overview
 - T26 MVP verification + v0.1.0
 
 ## Blocked
 - T23 First real supplier adapter (TBO)
-- T25 Dashboard: tokens/audit/overview
 - T26 MVP verification + v0.1.0 — needs TBO API documentation and sandbox credentials.
 
 ## Full task list
@@ -67,5 +66,5 @@ Last updated: 2026-11-25
 | T22 | Connection test endpoint + logs | done |
 | T23 | First real supplier adapter (TBO) | blocked |
 | T24 | Dashboard: connections/credentials/endpoints | done |
-| T25 | Dashboard: tokens/audit/overview | todo |
+| T25 | Dashboard: tokens/audit/overview | done |
 | T26 | MVP verification + v0.1.0 | todo |

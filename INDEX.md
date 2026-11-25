@@ -100,6 +100,8 @@ Map of modules and important files. Updated with every task.
 | `app/db/models/connection_test.py` | `ConnectionTestLog` (sanitized results) |
 | `app/services/connection_test_service.py` | Runs adapter `test_connection()` for a profile, logs + audits result |
 | `app/api/v1/admin/connection_tests.py` | `POST /admin/profiles/{id}/test`, `GET /{id}/tests` |
+| `app/services/dashboard_service.py` | Dashboard counts (clients, suppliers, connections, tokens, failed tests) |
+| `app/api/v1/admin/dashboard.py` | `GET /admin/dashboard` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -139,6 +141,11 @@ Map of modules and important files. Updated with every task.
 | `src/components/ui/` | Primitives: `Button`, `Field`/`TextInput`/`TextArea`/`Select`, `Modal`, `Table`, `Pagination`, feedback banners |
 | `src/app/(dashboard)/connections/` | Connection list + `[id]` detail pages |
 | `src/features/connections/` | `ConnectionList`, `CreateConnectionModal`, `ConnectionDetail` + cards: settings, credentials (write-only), auth, endpoints, readiness, tests |
+| `src/app/(dashboard)/tokens/`, `audit-logs/`, `admins/` | Token management, audit viewer, administrators & roles |
+| `src/features/tokens/` | `TokenList` (revoke/rotate), `CreateTokenModal`, `RawTokenModal` (show-once) |
+| `src/features/audit/AuditLogList.tsx` | Filterable audit table with expandable sanitized metadata |
+| `src/features/admins/AdminList.tsx` | Administrators and role permission matrix |
+| `src/features/DashboardOverview.tsx` | Overview stat cards and failed tests |
 | `src/features/clients/` | `ClientList`, `CreateClientModal`, `ClientDetail` (edit + status) |
 | `src/features/suppliers/` | `SupplierList`, `CreateSupplierModal`, `SupplierDetail` (info, capabilities, allowed hosts) |
 | `src/lib/hooks/useApi.ts` | `useApi()` GET hook with reload, `useDebounced()`, `buildQuery()` |
@@ -149,4 +156,4 @@ Map of modules and important files. Updated with every task.
 | `src/features/auth/RequirePermission.tsx` | Permission-gated rendering, `NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
 | `src/lib/navigation.ts` | Sidebar navigation config (`ready`, `permission` per item) |
-| `src/types/` | Shared API types (`api.ts`, `auth.ts`, `registry.ts`, `connections.ts`) |
+| `src/types/` | Shared API types (`api.ts`, `auth.ts`, `registry.ts`, `connections.ts`, `governance.ts`) |

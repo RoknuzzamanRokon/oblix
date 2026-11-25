@@ -22,14 +22,14 @@ export const NAVIGATION: NavSection[] = [
     title: "Connections",
     items: [
       { label: "Connections", href: "/connections", ready: true, permission: "profiles.read" },
-      { label: "Client Tokens", href: "/tokens", ready: false, permission: "tokens.read" },
+      { label: "Client Tokens", href: "/tokens", ready: true, permission: "tokens.read" },
     ],
   },
   {
     title: "Governance",
     items: [
-      { label: "Audit Logs", href: "/audit-logs", ready: false, permission: "audit.read" },
-      { label: "Administrators", href: "/admins", ready: false, permission: "admins.read" },
+      { label: "Audit Logs", href: "/audit-logs", ready: true, permission: "audit.read" },
+      { label: "Administrators", href: "/admins", ready: true, permission: "admins.read" },
     ],
   },
 ];
