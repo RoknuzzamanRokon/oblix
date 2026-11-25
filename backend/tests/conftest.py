@@ -4,6 +4,8 @@ import os
 
 os.environ.setdefault("OBLIX_ENVIRONMENT", "test")
 os.environ.setdefault("OBLIX_LOG_JSON", "true")
+# Fixed test-only key (never used outside the test suite).
+os.environ.setdefault("OBLIX_ENCRYPTION_KEYS", "test:" + "A" * 43)
 os.environ.setdefault("OBLIX_TOKEN_PEPPER", "test-pepper-0123456789-abcdefghijklmnopqrstuvwxyz")
 
 import shutil

@@ -8,6 +8,7 @@ from fastapi import FastAPI
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.encryption import encryption_configured
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.tokens import tokens_configured
@@ -15,12 +16,19 @@ from app.middleware.request_context import RequestContextMiddleware
 
 
 def _check_secrets(settings: Settings) -> None:
-    if tokens_configured():
+    problems: list[str] = []
+    if not tokens_configured():
+        problems.append("OBLIX_TOKEN_PEPPER is missing or shorter than 32 characters")
+    if not encryption_configured():
+        problems.append("OBLIX_ENCRYPTION_KEYS is missing or invalid")
+    if not problems:
         return
-    message = "OBLIX_TOKEN_PEPPER is missing or shorter than 32 characters."
+    message = "; ".join(problems) + "."
     if settings.is_production:
         raise RuntimeError(message)
-    logging.getLogger("oblix.startup").warning("%s Client tokens are unavailable.", message)
+    logging.getLogger("oblix.startup").warning(
+        "%s Related features are unavailable until configured.", message
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

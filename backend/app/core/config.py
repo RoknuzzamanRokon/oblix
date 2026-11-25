@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     token_pepper: SecretStr | None = None
     token_default_expiry_days: int = 365
 
+    # --- Credential encryption (AES-256-GCM) ---------------------------------------
+    # Comma-separated "version:base64url-32-byte-key" pairs, e.g. "v1:AbC...,v2:XyZ...".
+    # Or point OBLIX_ENCRYPTION_KEYS_FILE at a file (outside Git) with the same content.
+    encryption_keys: SecretStr | None = None
+    encryption_keys_file: str | None = None
+    active_key_version: str | None = None  # default: last key listed
+
     # Proxies whose X-Forwarded-For header is trusted (Next.js dev server runs locally).
     trusted_proxies: list[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
 

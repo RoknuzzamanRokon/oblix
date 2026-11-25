@@ -17,14 +17,15 @@ Last updated: 2026-11-25
 - T12 Client API tokens — `client_api_tokens` (migration 0006), HMAC-SHA256 with pepper, env-bound, scopes, default 365-day expiry, show-once raw token, revoke, rotate, audited (90 tests)
 - T13 Client token auth — `CurrentClient` dependency, `require_scope`, `GET /api/v1/client/me`; invalid/expired/revoked/disabled/scope/env-forgery tests (108 tests)
 - T14 Connection profiles — `supplier_api_profiles` (migration 0007), per-client codes, environments, priority, portable single default, testing/disabled statuses, selection rules, isolation tests (120 tests)
+- T15 Encryption — AES-256-GCM keyring (env or secret file), versioned blobs, AAD binding to profile+key, rotation support, startup checks (140 tests)
 
 ## In progress
 - —
 
 ## Next
-- T15 Encryption service
 - T16 Credential vault API
 - T17 Adapter registry + base classes
+- T18 Endpoint + auth configuration
 
 ## Blocked
 - T23 First real supplier adapter (TBO) — needs TBO API documentation and sandbox credentials.
@@ -46,7 +47,7 @@ Last updated: 2026-11-25
 | T12 | Client API tokens | done |
 | T13 | Client token auth + /client/me | done |
 | T14 | Connection profiles | done |
-| T15 | Encryption service (AES-256-GCM keyring) | todo |
+| T15 | Encryption service (AES-256-GCM keyring) | done |
 | T16 | Credential vault API | todo |
 | T17 | Adapter registry + base classes | todo |
 | T18 | Endpoint + auth configuration | todo |

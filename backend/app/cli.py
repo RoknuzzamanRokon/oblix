@@ -35,7 +35,11 @@ def _cmd_generate_secrets(_: argparse.Namespace) -> int:
     import secrets
 
     print("# Add these lines to backend/.env (keep them secret, never commit them).")
+    from app.core.encryption import generate_key
+
     print(f"OBLIX_TOKEN_PEPPER={secrets.token_urlsafe(48)}")
+    print(f"OBLIX_ENCRYPTION_KEYS=v1:{generate_key()}")
+    print("OBLIX_ACTIVE_KEY_VERSION=v1")
     return 0
 
 

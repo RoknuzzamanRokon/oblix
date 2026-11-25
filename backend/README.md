@@ -28,10 +28,11 @@ alembic check                 # verify models and migrations match
 
 ## Secrets
 ```bash
-python -m app.cli generate-secrets    # prints OBLIX_TOKEN_PEPPER=... -> paste into .env
+python -m app.cli generate-secrets    # prints OBLIX_TOKEN_PEPPER and OBLIX_ENCRYPTION_KEYS -> paste into .env
 ```
-Without `OBLIX_TOKEN_PEPPER` the API starts in development (client tokens disabled) but
-refuses to start in production.
+Without these the API starts in development (tokens / credentials unavailable) but refuses
+to start in production. Back up the encryption keys: losing them makes stored supplier
+credentials unrecoverable.
 
 ## First administrator
 ```bash

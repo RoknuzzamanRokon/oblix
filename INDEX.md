@@ -54,6 +54,7 @@ Map of modules and important files. Updated with every task.
 | `app/services/supplier_service.py` | Create / update / replace capabilities / replace allowed hosts, audited |
 | `app/schemas/supplier.py` | Supplier request/response models |
 | `app/api/v1/admin/suppliers.py` | `GET/POST /admin/suppliers`, `GET/PATCH /{id}`, `PUT /{id}/capabilities`, `PUT /{id}/allowed-hosts` |
+| `app/core/encryption.py` | AES-256-GCM `encrypt()`/`decrypt()`, versioned `Keyring`, `credential_aad()` |
 | `app/core/tokens.py` | Client token format `oblix_<env>_<prefix>_<secret>`, generation, HMAC-SHA256 hashing |
 | `app/db/models/token.py` | `ClientApiToken` (hash only, env, scopes, expiry, revoke, rotation link) |
 | `app/repositories/token_repository.py` | Token lookup by hash, filtered listing |
