@@ -12,8 +12,14 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ErrorCode, OblixError
 from app.core.permissions import Perm
 from app.core.request_info import client_ip
+from app.db.enums import ClientScope
 from app.db.session import get_db
 from app.services.auth_service import AdminContext, AuthService
+from app.services.client_auth_service import (
+    ClientContext,
+    authenticate_client,
+    require_scope_in,
+)
 
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
@@ -45,6 +51,25 @@ def require_permission(*perms: Perm) -> Callable[[AdminContext], AdminContext]:
                 "You do not have permission to perform this action.",
                 details={"missing": missing},
             )
+        return ctx
+
+    return dependency
+
+
+# --- Client (machine) authentication ---------------------------------------------
+
+
+def get_client_context(request: Request, db: DbSession) -> ClientContext:
+    """Authenticates `Authorization: Bearer oblix_...`. Body/query identity is never used."""
+    return authenticate_client(db, request.headers.get("authorization"))
+
+
+CurrentClient = Annotated[ClientContext, Depends(get_client_context)]
+
+
+def require_scope(scope: ClientScope) -> Callable[[ClientContext], ClientContext]:
+    def dependency(ctx: CurrentClient) -> ClientContext:
+        require_scope_in(ctx, scope.value)
         return ctx
 
     return dependency

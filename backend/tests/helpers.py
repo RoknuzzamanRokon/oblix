@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
+from app.core.tokens import generate_token, hash_token
+from app.db.base import utcnow
+from app.db.models.client import Client
 from app.db.models.iam import AdminUser
+from app.db.models.token import ClientApiToken
 from app.services.admin_service import create_admin
 from app.services.rbac_service import sync_rbac
 
@@ -31,3 +37,42 @@ def login(client, email: str = "root@example.com", password: str = PASSWORD) -> 
     res = client.post("/api/v1/admin/auth/login", json={"email": email, "password": password})
     assert res.status_code == 200, res.text
     return res.json()["csrf_token"]
+
+
+def make_client(db: Session, code: str = "XCLIENT", status: str = "active") -> Client:
+    client = Client(client_code=code, client_name=code.title(), status=status)
+    db.add(client)
+    db.commit()
+    return client
+
+
+def make_token(
+    db: Session,
+    client: Client,
+    *,
+    environment: str = "sandbox",
+    scopes: list[str] | None = None,
+    expires_at: datetime | None = None,
+    revoked: bool = False,
+) -> str:
+    """Creates a token row and returns the raw bearer token."""
+    gen = generate_token(environment)
+    db.add(
+        ClientApiToken(
+            client_id=client.id,
+            token_name="test",
+            token_prefix=gen.prefix,
+            token_hash=hash_token(gen.raw),
+            environment=environment,
+            scopes=scopes if scopes is not None else ["connections:read", "ops:availability"],
+            expires_at=expires_at,
+            revoked_at=utcnow() if revoked else None,
+            created_at=utcnow(),
+        )
+    )
+    db.commit()
+    return gen.raw
+
+
+def bearer(raw: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {raw}"}

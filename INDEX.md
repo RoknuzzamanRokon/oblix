@@ -30,7 +30,7 @@ Map of modules and important files. Updated with every task.
 | `app/core/rate_limit.py` | In-memory sliding-window limiter (single instance) |
 | `app/core/request_info.py` | `client_ip()` (trusted-proxy aware), `user_agent()` |
 | `app/services/auth_service.py` | Login (lockout), session issue/validate (idle + absolute expiry), CSRF, logout |
-| `app/api/deps.py` | `DbSession`, `CurrentAdmin`, `require_permission(...)` dependencies |
+| `app/api/deps.py` | `DbSession`, `CurrentAdmin`, `require_permission(...)`, `CurrentClient`, `require_scope(...)` |
 | `app/api/v1/admin/router.py` | `/api/v1/admin` router |
 | `app/api/v1/admin/auth.py` | `POST /admin/auth/login`, `POST /admin/auth/logout`, `GET /admin/auth/me` |
 | `app/api/v1/admin/admins.py` | `GET /admin/admins`, `GET /admin/roles` (admins.read) |
@@ -60,6 +60,10 @@ Map of modules and important files. Updated with every task.
 | `app/services/token_service.py` | Create / revoke / rotate (audited), `token_out()` |
 | `app/schemas/token.py` | Token request/response models (`TokenCreated.raw_token` shown once) |
 | `app/api/v1/admin/tokens.py` | `GET /admin/tokens`, `GET/POST /admin/clients/{id}/tokens`, `POST /admin/tokens/{id}/revoke|rotate` |
+| `app/services/client_auth_service.py` | Bearer token auth → `ClientContext` (client, token, env, scopes); status/expiry/revocation checks |
+| `app/api/v1/client/router.py` | `/api/v1/client` router |
+| `app/api/v1/client/me.py` | `GET /api/v1/client/me` |
+| `app/schemas/client_api.py` | Client-facing response models |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -75,7 +79,7 @@ Map of modules and important files. Updated with every task.
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
 | `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens) |
 | `tests/conftest.py` | Migrates a template DB once per session; each test gets a fresh copy; app + client fixtures |
-| `tests/helpers.py` | `make_admin()`, `login()` test helpers |
+| `tests/helpers.py` | `make_admin()`, `login()`, `make_client()`, `make_token()`, `bearer()` |
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)
