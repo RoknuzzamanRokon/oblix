@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -75,4 +76,6 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # OBLIX_ENV_FILE overrides the .env path; an empty value disables it (used by tests).
+    env_file = os.environ.get("OBLIX_ENV_FILE", ".env") or None
+    return Settings(_env_file=env_file)

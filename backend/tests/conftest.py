@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 
+# Tests must not depend on a developer's backend/.env file.
+os.environ["OBLIX_ENV_FILE"] = ""
 os.environ.setdefault("OBLIX_ENVIRONMENT", "test")
 os.environ.setdefault("OBLIX_LOG_JSON", "true")
 # Fixed test-only key (never used outside the test suite).
