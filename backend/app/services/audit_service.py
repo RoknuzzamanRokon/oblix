@@ -44,6 +44,7 @@ class AuditAction(StrEnum):
     CREDENTIALS_UPDATED = "credential.updated"
     CREDENTIALS_DELETED = "credential.deleted"
     CREDENTIALS_REENCRYPTED = "credential.reencrypted"
+    CONNECTION_TESTED = "connection.tested"
 
 
 def sanitize_metadata(metadata: dict[str, Any] | None) -> dict[str, Any] | None:

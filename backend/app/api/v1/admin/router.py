@@ -11,6 +11,7 @@ from app.api.v1.admin import (
     auth,
     clients,
     connection_config,
+    connection_tests,
     credentials,
     profiles,
     suppliers,
@@ -28,3 +29,4 @@ admin_router.include_router(profiles.router)
 admin_router.include_router(credentials.router)
 admin_router.include_router(adapters.router)
 admin_router.include_router(connection_config.router)
+admin_router.include_router(connection_tests.router)

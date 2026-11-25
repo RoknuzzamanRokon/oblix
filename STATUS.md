@@ -24,18 +24,20 @@ Last updated: 2026-11-25
 - T19 Resolver + executor — client-scoped resolution (scope, supplier status, env from token, capability), decrypt only required keys, SSRF-guarded HTTPX client with idempotent-only retries, sanitized errors (203 tests)
 - T20 Client connection APIs — `GET /client/connections`, `GET /client/connections/{supplier}`, `POST /connections/{supplier}/{operation}` with normalized envelope, scope checks, body-size limit, booking/cancel `Idempotency-Key` (210 tests)
 - T21 Mock supplier + E2E — `mock` adapter (dev only), `scripts/mock_supplier.py`, `demo_seed.py`, `example_client.py`; E2E isolation suite through admin + client APIs; live HTTP run verified (XCLIENT→XA, YCLIENT→YA, no secrets in logs) (215 tests)
+- T22 Connection tests — `connection_test_logs` (migration 0010), `POST /admin/profiles/{id}/test` (active or testing profiles), sanitized result, history endpoint, audited (221 tests)
 
 ## In progress
 - —
 
 ## Next
-- T22 Connection test endpoint + logs
 - T23 First real supplier adapter (TBO)
 - T24 Dashboard: connections/credentials/endpoints
+- T25 Dashboard: tokens/audit/overview
 
 ## Blocked
 - T23 First real supplier adapter (TBO)
-- T24 Dashboard: connections/credentials/endpoints — needs TBO API documentation and sandbox credentials.
+- T24 Dashboard: connections/credentials/endpoints
+- T25 Dashboard: tokens/audit/overview — needs TBO API documentation and sandbox credentials.
 
 ## Full task list
 | # | Task | Status |
@@ -61,7 +63,7 @@ Last updated: 2026-11-25
 | T19 | Connection resolver + HTTPX executor | done |
 | T20 | Client connection APIs | done |
 | T21 | Mock supplier + E2E isolation tests | done |
-| T22 | Connection test endpoint + logs | todo |
+| T22 | Connection test endpoint + logs | done |
 | T23 | First real supplier adapter (TBO) | blocked |
 | T24 | Dashboard: connections/credentials/endpoints | todo |
 | T25 | Dashboard: tokens/audit/overview | todo |

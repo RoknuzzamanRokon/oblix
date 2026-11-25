@@ -97,6 +97,9 @@ Map of modules and important files. Updated with every task.
 | `app/core/idempotency.py` | In-memory `Idempotency-Key` store for booking/cancel (single instance) |
 | `app/services/client_connection_service.py` | Client-safe connection listing / selected connection |
 | `app/api/v1/client/connections.py` | `GET /client/connections[/{supplier}]`, `POST /connections/{supplier}/{operation}` |
+| `app/db/models/connection_test.py` | `ConnectionTestLog` (sanitized results) |
+| `app/services/connection_test_service.py` | Runs adapter `test_connection()` for a profile, logs + audits result |
+| `app/api/v1/admin/connection_tests.py` | `POST /admin/profiles/{id}/test`, `GET /{id}/tests` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
@@ -110,7 +113,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs) |
 | `scripts/mock_supplier.py` | Fake supplier API on 127.0.0.1:9100 (Basic auth, agency-specific data) |
 | `scripts/demo_seed.py` | Seeds demo supplier/clients/profiles/credentials/tokens through the admin API |
 | `scripts/example_client.py` | Example consuming application using a client token |
