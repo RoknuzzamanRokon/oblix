@@ -52,13 +52,13 @@ export function LastTest({ item }: { item: ProfileListItem }) {
   );
 }
 
-export function ConnectionTable({ items }: { items: ProfileListItem[]; showClient?: boolean }) {
+export function ConnectionTable({ items, showClient = true }: { items: ProfileListItem[]; showClient?: boolean }) {
   return (
     <Table
       head={
         <tr>
           <Th>Profile</Th>
-          <Th>Client</Th>
+          {showClient ? <Th>Client</Th> : null}
           <Th>Supplier</Th>
           <Th>Env</Th>
           <Th>Status</Th>
@@ -84,11 +84,13 @@ export function ConnectionTable({ items }: { items: ProfileListItem[]; showClien
               />
             </Link>
           </Td>
-          <Td>
-            <Link href={`/clients/${p.client_id}`} className="font-mono text-ink-muted hover:underline">
-              {p.client_code}
-            </Link>
-          </Td>
+          {showClient ? (
+            <Td>
+              <Link href={`/clients/${p.client_id}`} className="font-mono text-ink-muted hover:underline">
+                {p.client_code}
+              </Link>
+            </Td>
+          ) : null}
           <Td className="font-mono text-ink-muted">{p.supplier_slug}</Td>
           <Td>
             <EnvBadge env={p.environment} />

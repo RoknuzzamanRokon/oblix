@@ -35,3 +35,16 @@ class ClientOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class ClientUsage(BaseModel):
+    connection_count: int = 0
+    production_connection_count: int = 0
+    active_token_count: int = 0
+    last_used_at: datetime | None = None
+
+
+class ClientListItem(ClientOut):
+    """List row: the client plus usage counts (no token or credential material)."""
+
+    usage: ClientUsage

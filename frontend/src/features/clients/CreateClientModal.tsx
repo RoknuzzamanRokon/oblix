@@ -48,9 +48,9 @@ export function CreateClientModal({
 
   return (
     <Modal open={open} title="New client" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Client code" htmlFor="client_code" hint="Letters, digits, _ and -. Stored upper-case. Cannot be changed later.">
-          <TextInput id="client_code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="XCLIENT" />
+          <TextInput id="client_code" className="font-mono" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="XCLIENT" />
         </Field>
         <Field label="Client name" htmlFor="client_name">
           <TextInput id="client_name" required value={name} onChange={(e) => setName(e.target.value)} />
@@ -60,10 +60,10 @@ export function CreateClientModal({
         </Field>
         <ErrorBanner message={error} />
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy || !code || !name}>
+          <Button type="submit" variant="primary" disabled={busy || !code || !name}>
             {busy ? "Creating…" : "Create client"}
           </Button>
         </div>

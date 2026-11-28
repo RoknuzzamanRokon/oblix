@@ -1,14 +1,13 @@
-import { PageHeader } from "@/components/PageHeader";
-import { PageFrame } from "@/components/shell/PageFrame";
-import { ClientList } from "@/features/clients/ClientList";
+import { Suspense } from "react";
+
+import { ClientsScreen } from "@/features/clients/ClientsScreen";
 
 export const metadata = { title: "Clients" };
 
 export default function ClientsPage() {
   return (
-    <PageFrame crumbs={[{ label: "Clients" }]}>
-      <PageHeader title="Clients" description="Each client has its own supplier connections, credentials and API tokens." />
-      <ClientList />
-    </PageFrame>
+    <Suspense>
+      <ClientsScreen />
+    </Suspense>
   );
 }

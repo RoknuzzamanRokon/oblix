@@ -10,10 +10,10 @@ from app.api.deps import DbSession, require_permission
 from app.core.permissions import Perm
 from app.db.enums import ClientStatus
 from app.repositories.client_repository import ClientRepository
-from app.schemas.client import ClientCreate, ClientOut, ClientUpdate
+from app.schemas.client import ClientCreate, ClientListItem, ClientOut, ClientUpdate
 from app.schemas.common import Page, PageParams
 from app.services.auth_service import AdminContext
-from app.services.client_service import ClientService
+from app.services.client_service import ClientService, client_list_items
 
 router = APIRouter(prefix="/clients", tags=["admin-clients"])
 
@@ -21,22 +21,22 @@ Reader = Annotated[AdminContext, Depends(require_permission(Perm.CLIENTS_READ))]
 Writer = Annotated[AdminContext, Depends(require_permission(Perm.CLIENTS_WRITE))]
 
 
-@router.get("", response_model=Page[ClientOut])
+@router.get("", response_model=Page[ClientListItem])
 def list_clients(
     _: Reader,
     db: DbSession,
     page: Annotated[PageParams, Depends()],
     search: Annotated[str | None, Query(max_length=100)] = None,
     status_: Annotated[ClientStatus | None, Query(alias="status")] = None,
-) -> Page[ClientOut]:
+) -> Page[ClientListItem]:
     rows, total = ClientRepository(db).search(
         search=search,
         status=status_.value if status_ else None,
         offset=page.offset,
         limit=page.page_size,
     )
-    return Page[ClientOut](
-        items=[ClientOut.model_validate(r) for r in rows],
+    return Page[ClientListItem](
+        items=client_list_items(db, rows),
         total=total,
         page=page.page,
         page_size=page.page_size,

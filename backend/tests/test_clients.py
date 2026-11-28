@@ -105,3 +105,31 @@ def test_write_requires_csrf(client, db):
     res = client.post(URL, json={"client_code": "X1", "client_name": "X"})
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "CSRF_FAILED"
+
+
+def test_list_includes_usage_counts(client, db):
+    from datetime import timedelta
+
+    from app.db.base import utcnow
+
+    from .helpers import make_client, make_profile, make_supplier, make_token
+
+    _admin_client(client, db)
+    x = make_client(db, "XCLIENT")
+    make_client(db, "YCLIENT")
+    s = make_supplier(db, "ACME")
+    make_profile(db, x, s, "XP")
+    make_profile(db, x, s, "XPROD", environment="production")
+    make_token(db, x)
+    make_token(db, x, revoked=True)
+    make_token(db, x, expires_at=utcnow() - timedelta(days=1))
+
+    items = {c["client_code"]: c for c in client.get(URL).json()["items"]}
+    assert items["XCLIENT"]["usage"] == {
+        "connection_count": 2,
+        "production_connection_count": 1,
+        "active_token_count": 1,
+        "last_used_at": None,
+    }
+    assert items["YCLIENT"]["usage"]["connection_count"] == 0
+    assert items["YCLIENT"]["usage"]["active_token_count"] == 0

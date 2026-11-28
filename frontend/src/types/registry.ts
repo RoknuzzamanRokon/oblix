@@ -11,6 +11,15 @@ export type Client = {
   updated_at: string;
 };
 
+export type ClientListItem = Client & {
+  usage: {
+    connection_count: number;
+    production_connection_count: number;
+    active_token_count: number;
+    last_used_at: string | null;
+  };
+};
+
 export type Capability = { capability_code: string; is_supported: boolean; notes: string | null };
 export type AllowedHost = { host: string; note: string | null };
 
