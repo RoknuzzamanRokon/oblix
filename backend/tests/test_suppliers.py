@@ -112,3 +112,25 @@ def test_permissions(client, db):
     h = _h(client, db, roles=["operator"])
     assert client.get(URL).status_code == 200
     assert client.post(URL, json=TBO, headers=h).status_code == 403
+
+
+def test_list_includes_adapter_and_usage(client, db, acme_adapter):
+    from .helpers import make_client, make_profile, make_supplier
+
+    make_admin(db)
+    login(client)
+    acme = make_supplier(db, "ACME", hosts=["api.acme.test", "sandbox.acme.test"])
+    make_supplier(db, "NOADAPTER")
+    x, y = make_client(db, "XCLIENT"), make_client(db, "YCLIENT")
+    make_profile(db, x, acme, "XP")
+    make_profile(db, x, acme, "XPROD", environment="production")
+    make_profile(db, y, acme, "YP")
+
+    items = {s["supplier_code"]: s for s in client.get(URL).json()["items"]}
+    a = items["ACME"]
+    assert a["adapter_installed"] is True and a["adapter_name"]
+    assert a["host_count"] == 2
+    assert a["connection_count"] == 3 and a["client_count"] == 2
+    n = items["NOADAPTER"]
+    assert n["adapter_installed"] is False and n["adapter_name"] is None
+    assert n["connection_count"] == 0 and n["client_count"] == 0

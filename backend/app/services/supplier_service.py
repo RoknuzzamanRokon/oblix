@@ -2,19 +2,31 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ErrorCode, OblixError
 from app.core.url_safety import UnsafeUrlError, normalize_allowed_host
+from app.db.models.profile import SupplierApiProfile
 from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
 from app.repositories.supplier_repository import SupplierRepository
-from app.schemas.supplier import AllowedHostIn, CapabilityIn, SupplierCreate, SupplierUpdate
+from app.schemas.supplier import (
+    AllowedHostIn,
+    CapabilityIn,
+    SupplierCreate,
+    SupplierListItem,
+    SupplierOut,
+    SupplierUpdate,
+)
 from app.services import audit_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import AdminContext
 from app.services.changes import apply_changes
+from app.supplier_adapters.registry import get_contract
 
 
 def _build_capabilities(items: list[CapabilityIn]) -> list[SupplierCapability]:
@@ -165,3 +177,37 @@ class SupplierService:
         self.db.commit()
         self.db.refresh(supplier)
         return supplier
+
+
+def supplier_list_items(db: Session, suppliers: Sequence[Supplier]) -> list[SupplierListItem]:
+    """Adds adapter status, host count and connection/client counts in one grouped query."""
+    ids = [s.id for s in suppliers]
+    usage: dict[int, tuple[int, int]] = {}
+    if ids:
+        for supplier_id, connections, clients in db.execute(
+            select(
+                SupplierApiProfile.supplier_id,
+                func.count(),
+                func.count(func.distinct(SupplierApiProfile.client_id)),
+            )
+            .where(SupplierApiProfile.supplier_id.in_(ids))
+            .group_by(SupplierApiProfile.supplier_id)
+        ).all():
+            usage[supplier_id] = (int(connections), int(clients))
+    items: list[SupplierListItem] = []
+    for sup in suppliers:
+        contract = get_contract(sup.slug)
+        connections, clients = usage.get(sup.id, (0, 0))
+        supported = [c.capability_code for c in sup.capabilities if c.is_supported]
+        items.append(
+            SupplierListItem(
+                **SupplierOut.model_validate(sup).model_dump(),
+                adapter_installed=contract is not None,
+                adapter_name=contract.display_name if contract else None,
+                supported_operations=supported,
+                host_count=len(sup.allowed_hosts),
+                connection_count=connections,
+                client_count=clients,
+            )
+        )
+    return items

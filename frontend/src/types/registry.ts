@@ -34,6 +34,27 @@ export type Supplier = {
   updated_at: string;
 };
 
+export type SupplierListItem = Supplier & {
+  adapter_installed: boolean;
+  adapter_name: string | null;
+  supported_operations: string[];
+  host_count: number;
+  connection_count: number;
+  client_count: number;
+};
+
+export type AdapterInfo = {
+  slug: string;
+  display_name: string;
+  auth_types: string[];
+  default_auth_type: string;
+  credentials: { key: string; credential_type: string; description: string }[];
+  required_credentials_by_auth: Record<string, string[]>;
+  operations: { operation: string; default_path: string; http_method: string; content_type: string }[];
+  auth_config_keys: string[];
+  notes: string;
+};
+
 export type SupplierDetail = Supplier & { capabilities: Capability[]; allowed_hosts: AllowedHost[] };
 
 export const SUPPLIER_OPERATIONS = ["search", "availability", "booking", "cancel", "content"] as const;

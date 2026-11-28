@@ -81,3 +81,14 @@ class SupplierOut(BaseModel):
 class SupplierDetail(SupplierOut):
     capabilities: list[CapabilityOut]
     allowed_hosts: list[AllowedHostOut]
+
+
+class SupplierListItem(SupplierOut):
+    """List row: the supplier plus adapter and usage facts."""
+
+    adapter_installed: bool
+    adapter_name: str | None
+    supported_operations: list[str]
+    host_count: int
+    connection_count: int
+    client_count: int

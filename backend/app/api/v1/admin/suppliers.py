@@ -16,11 +16,11 @@ from app.schemas.supplier import (
     CapabilityIn,
     SupplierCreate,
     SupplierDetail,
-    SupplierOut,
+    SupplierListItem,
     SupplierUpdate,
 )
 from app.services.auth_service import AdminContext
-from app.services.supplier_service import SupplierService
+from app.services.supplier_service import SupplierService, supplier_list_items
 
 router = APIRouter(prefix="/suppliers", tags=["admin-suppliers"])
 
@@ -28,22 +28,22 @@ Reader = Annotated[AdminContext, Depends(require_permission(Perm.SUPPLIERS_READ)
 Writer = Annotated[AdminContext, Depends(require_permission(Perm.SUPPLIERS_WRITE))]
 
 
-@router.get("", response_model=Page[SupplierOut])
+@router.get("", response_model=Page[SupplierListItem])
 def list_suppliers(
     _: Reader,
     db: DbSession,
     page: Annotated[PageParams, Depends()],
     search: Annotated[str | None, Query(max_length=100)] = None,
     status_: Annotated[SupplierStatus | None, Query(alias="status")] = None,
-) -> Page[SupplierOut]:
+) -> Page[SupplierListItem]:
     rows, total = SupplierRepository(db).search(
         search=search,
         status=status_.value if status_ else None,
         offset=page.offset,
         limit=page.page_size,
     )
-    return Page[SupplierOut](
-        items=[SupplierOut.model_validate(r) for r in rows],
+    return Page[SupplierListItem](
+        items=supplier_list_items(db, rows),
         total=total,
         page=page.page,
         page_size=page.page_size,

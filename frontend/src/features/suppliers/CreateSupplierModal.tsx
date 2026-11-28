@@ -41,9 +41,9 @@ export function CreateSupplierModal({ open, onClose }: { open: boolean; onClose:
 
   return (
     <Modal open={open} title="New supplier" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Supplier code" htmlFor="supplier_code" hint="Stored upper-case. Cannot be changed later.">
-          <TextInput id="supplier_code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="TBO" />
+          <TextInput id="supplier_code" className="font-mono" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="TBO" />
         </Field>
         <Field label="Supplier name" htmlFor="supplier_name">
           <TextInput id="supplier_name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="TBO Holidays" />
@@ -53,17 +53,17 @@ export function CreateSupplierModal({ open, onClose }: { open: boolean; onClose:
           htmlFor="supplier_slug"
           hint="Used in client API URLs (/connections/{slug}/…) and to pick the adapter. Defaults to the code in lower-case."
         >
-          <TextInput id="supplier_slug" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="tbo" />
+          <TextInput id="supplier_slug" className="font-mono" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="tbo" />
         </Field>
         <Field label="Description" htmlFor="supplier_description">
           <TextArea id="supplier_description" value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <ErrorBanner message={error} />
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy || !code || !name}>
+          <Button type="submit" variant="primary" disabled={busy || !code || !name}>
             {busy ? "Creating…" : "Create supplier"}
           </Button>
         </div>
