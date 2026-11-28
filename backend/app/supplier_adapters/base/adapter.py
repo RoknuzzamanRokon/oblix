@@ -36,6 +36,16 @@ def parse_body(response: httpx.Response) -> Any:
     return response.text[:MAX_TEXT_BODY]
 
 
+def parse_json_body(response: httpx.Response) -> Any:
+    """Like parse_body, but a non-JSON body is an error. Real suppliers answer clients in
+    JSON only; an adapter for an XML supplier converts the XML before returning it."""
+    if "json" not in response.headers.get("content-type", ""):
+        raise SupplierApiError(
+            "The supplier did not return JSON.", supplier_status=response.status_code
+        )
+    return parse_body(response)
+
+
 def check_response(response: httpx.Response) -> None:
     """Map supplier HTTP failures to safe OBLIX errors (no supplier body is echoed)."""
     status = response.status_code
