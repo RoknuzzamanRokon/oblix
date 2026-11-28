@@ -20,8 +20,11 @@ cp .env.example .env
 ```
 
 ## Database
+MySQL when `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` are set in `.env`
+(always over TLS; set `DB_SSL_CA` to verify the server). Without them: SQLite at
+`data/oblix.db`. Details: `../docs/DATABASE.md`.
 ```bash
-alembic upgrade head          # create / upgrade backend/data/oblix.db
+alembic upgrade head          # create / upgrade the configured database
 alembic revision --autogenerate -m "describe change"   # after model changes
 alembic check                 # verify models and migrations match
 ```

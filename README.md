@@ -11,7 +11,7 @@ OBLIX client token; they never see supplier passwords.
 |----------|----------------------------------------|-------------|
 | Backend  | Python 3.13, FastAPI, SQLAlchemy 2, Alembic | `backend/`  |
 | Frontend | Next.js, TypeScript, Tailwind CSS      | `frontend/` |
-| Database | SQLite now, MySQL later                | `backend/data/` |
+| Database | MySQL (`DB_*` in `.env`), SQLite fallback | `docs/DATABASE.md` |
 
 No Docker. Both apps run as native local processes.
 

@@ -6,8 +6,11 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+DEFAULT_SQLITE_URL = "sqlite:///./data/oblix.db"
 
 
 class Settings(BaseSettings):
@@ -26,9 +29,28 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
 
+    # --- Database ------------------------------------------------------------------
+    # Either a full SQLAlchemy URL (DATABASE_URL) or the DB_* parts below (MySQL).
+    # An explicit DATABASE_URL wins; with neither, a local SQLite file is used.
     database_url: str = Field(
-        default="sqlite:///./data/oblix.db",
+        default="",
         validation_alias=AliasChoices("OBLIX_DATABASE_URL", "DATABASE_URL"),
+    )
+    db_host: str | None = Field(
+        default=None, validation_alias=AliasChoices("OBLIX_DB_HOST", "DB_HOST")
+    )
+    db_port: int = Field(default=3306, validation_alias=AliasChoices("OBLIX_DB_PORT", "DB_PORT"))
+    db_user: str | None = Field(
+        default=None, validation_alias=AliasChoices("OBLIX_DB_USER", "DB_USER")
+    )
+    db_password: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("OBLIX_DB_PASSWORD", "DB_PASSWORD")
+    )
+    db_name: str = Field(default="oblix", validation_alias=AliasChoices("OBLIX_DB_NAME", "DB_NAME"))
+    # CA certificate of the MySQL server (PEM file). When set, the server certificate and
+    # host name are verified; without it the connection is still TLS-encrypted, unverified.
+    db_ssl_ca: str | None = Field(
+        default=None, validation_alias=AliasChoices("OBLIX_DB_SSL_CA", "DB_SSL_CA")
     )
 
     # --- Admin sessions ----------------------------------------------------------
@@ -65,6 +87,16 @@ class Settings(BaseSettings):
     # Proxies whose X-Forwarded-For header is trusted (Next.js dev server runs locally).
     trusted_proxies: list[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])
 
+    @model_validator(mode="after")
+    def _resolve_database_url(self) -> Settings:
+        if self.database_url:
+            return self
+        if self.db_host:
+            self.database_url = _mysql_url(self)
+        else:
+            self.database_url = DEFAULT_SQLITE_URL
+        return self
+
     @property
     def secure_cookies(self) -> bool:
         return self.is_production if self.cookie_secure is None else self.cookie_secure
@@ -72,6 +104,25 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+
+def _mysql_url(settings: Settings) -> str:
+    """Build a PyMySQL URL from the DB_* parts (password is URL-escaped). Always TLS."""
+    query: dict[str, str] = {"charset": "utf8mb4"}
+    if settings.db_ssl_ca:
+        query["ssl_ca"] = settings.db_ssl_ca  # verify chain + host name
+    else:
+        query["ssl_check_hostname"] = "false"  # encrypted, server not verified
+    url = URL.create(
+        "mysql+pymysql",
+        username=settings.db_user,
+        password=settings.db_password.get_secret_value() if settings.db_password else None,
+        host=settings.db_host,
+        port=settings.db_port,
+        database=settings.db_name,
+        query=query,
+    )
+    return url.render_as_string(hide_password=False)
 
 
 @lru_cache
