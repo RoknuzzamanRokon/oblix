@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
 import { Field, TextInput } from "@/components/ui/Field";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { apiFetch, errorMessage } from "@/lib/api";
 import type { LoginResponse } from "@/types/auth";
 
@@ -43,7 +44,7 @@ export function LoginForm() {
         <TextInput id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
       </Field>
       <Field label="Password" htmlFor="password">
-        <TextInput id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       <ErrorBanner message={error} />
       <Button type="submit" variant="primary" className="h-9 text-sm" disabled={busy || !email || !password}>
