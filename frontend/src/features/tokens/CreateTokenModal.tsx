@@ -60,8 +60,8 @@ export function CreateTokenModal({
   }
 
   return (
-    <Modal open={open} title="New client token" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+    <Modal open={open} title="Issue client token" description="One token per consuming application, so each can be revoked alone." onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
         {fixedClientId ? null : (
           <Field label="Client" htmlFor="tok_client">
             <Select id="tok_client" required value={clientId} onChange={(e) => setClientId(e.target.value)}>
@@ -77,7 +77,7 @@ export function CreateTokenModal({
         <Field label="Token name" htmlFor="tok_name" hint="Which application uses it, e.g. Mapping Panel Production.">
           <TextInput id="tok_name" required value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Environment" htmlFor="tok_env" hint="The token can only reach connections of this environment.">
             <Select id="tok_env" value={environment} onChange={(e) => setEnvironment(e.target.value)}>
               <option value="sandbox">Sandbox</option>
@@ -93,24 +93,34 @@ export function CreateTokenModal({
             </Select>
           </Field>
         </div>
-        <fieldset>
+        <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-xs font-medium text-ink-soft">Scopes</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {CLIENT_SCOPES.map((s) => (
-              <label key={s.value} className="flex items-center gap-2 text-sm text-ink-muted">
-                <input type="checkbox" className="size-4 accent-[#5e6ad2]" checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />
-                {s.label}
-                <span className="font-mono text-[10px] text-ink-faint">{s.value}</span>
-              </label>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {CLIENT_SCOPES.map((s) => {
+              const on = scopes.includes(s.value);
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(s.value)}
+                  className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                    on ? "border-accent bg-accent-tint text-ink" : "border-line-field bg-raised text-ink-subtle hover:text-ink-muted"
+                  }`}
+                >
+                  <span className="text-[13px]">{s.label}</span>
+                  <span className="font-mono text-[10px] text-ink-faint">{s.value}</span>
+                </button>
+              );
+            })}
           </div>
         </fieldset>
         <ErrorBanner message={error} />
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy || !clientId || !name || scopes.length === 0}>
+          <Button type="submit" variant="primary" disabled={busy || !clientId || !name || scopes.length === 0}>
             {busy ? "Issuing…" : "Issue token"}
           </Button>
         </div>

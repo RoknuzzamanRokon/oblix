@@ -152,3 +152,23 @@ def test_permissions(client, db):
         headers=h,
     )
     assert res.status_code == 403
+
+
+def test_list_filters_by_status_and_search(client, db):
+    from .helpers import make_client, make_token
+
+    make_admin(db)
+    login(client)
+    x = make_client(db, "XCLIENT")
+    make_token(db, x)
+    make_token(db, x, revoked=True)
+    make_token(db, x, expires_at=utcnow() - timedelta(days=1))
+    url = "/api/v1/admin/tokens"
+    assert client.get(url).json()["total"] == 3
+    for status, expected in (("active", "active"), ("revoked", "revoked"), ("expired", "expired")):
+        body = client.get(url, params={"status": status}).json()
+        assert body["total"] == 1, status
+        assert body["items"][0]["status"] == expected
+    assert client.get(url, params={"status": "bogus"}).status_code == 422
+    assert client.get(url, params={"search": "test"}).json()["total"] == 3
+    assert client.get(url, params={"search": "nomatch"}).json()["total"] == 0

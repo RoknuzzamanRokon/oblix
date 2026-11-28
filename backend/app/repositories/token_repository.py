@@ -29,8 +29,29 @@ class TokenRepository:
         active_at: datetime | None,
         offset: int,
         limit: int,
+        status: str | None = None,
+        now: datetime | None = None,
+        search: str | None = None,
     ) -> tuple[Sequence[ClientApiToken], int]:
         stmt = select(ClientApiToken)
+        if search:
+            stmt = stmt.where(
+                or_(
+                    ClientApiToken.token_name.icontains(search, autoescape=True),
+                    ClientApiToken.token_prefix.icontains(search, autoescape=True),
+                )
+            )
+        if status and now is not None:
+            if status == "revoked":
+                stmt = stmt.where(ClientApiToken.revoked_at.is_not(None))
+            elif status == "expired":
+                stmt = stmt.where(
+                    ClientApiToken.revoked_at.is_(None),
+                    ClientApiToken.expires_at.is_not(None),
+                    ClientApiToken.expires_at <= now,
+                )
+            else:
+                active_at = now
         if client_id is not None:
             stmt = stmt.where(ClientApiToken.client_id == client_id)
         if environment:

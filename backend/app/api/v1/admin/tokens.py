@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import DbSession, require_permission
 from app.core.permissions import Perm
@@ -21,6 +21,7 @@ router = APIRouter(tags=["admin-tokens"])
 
 Reader = Annotated[AdminContext, Depends(require_permission(Perm.TOKENS_READ))]
 Writer = Annotated[AdminContext, Depends(require_permission(Perm.TOKENS_WRITE))]
+TokenStatus = Literal["active", "expired", "revoked"]
 
 
 def _page(
@@ -30,6 +31,8 @@ def _page(
     client_id: int | None,
     environment: Environment | None,
     active_only: bool,
+    token_status: TokenStatus | None = None,
+    search: str | None = None,
 ) -> Page[TokenOut]:
     now = utcnow()
     rows, total = TokenRepository(db).search(
@@ -38,6 +41,9 @@ def _page(
         active_at=now if active_only else None,
         offset=page.offset,
         limit=page.page_size,
+        status=token_status,
+        now=now,
+        search=search,
     )
     return Page[TokenOut](
         items=[token_out(t, now) for t in rows],
@@ -55,8 +61,18 @@ def list_tokens(
     client_id: int | None = None,
     environment: Environment | None = None,
     active_only: bool = False,
+    status_: Annotated[TokenStatus | None, Query(alias="status")] = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
 ) -> Page[TokenOut]:
-    return _page(db, page, client_id=client_id, environment=environment, active_only=active_only)
+    return _page(
+        db,
+        page,
+        client_id=client_id,
+        environment=environment,
+        active_only=active_only,
+        token_status=status_,
+        search=search,
+    )
 
 
 @router.get("/clients/{client_id}/tokens", response_model=Page[TokenOut])
