@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { LogoMark } from "@/components/shell/Logo";
 import { apiFetch, UNAUTHENTICATED_EVENT } from "@/lib/api";
 import type { AdminMe } from "@/types/auth";
 
@@ -74,8 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (!value) {
     return (
-      <div className="grid min-h-screen place-items-center bg-canvas">
-        <p className="text-sm text-ink-faint">Loading OBLIX…</p>
+      <div className="grid min-h-screen place-items-center bg-canvas" role="status" aria-label="Loading OBLIX">
+        <div className="flex flex-col items-center gap-3 text-ink-subtle">
+          <LogoMark size={32} />
+          <span className="text-[13px]">Loading OBLIX…</span>
+        </div>
       </div>
     );
   }

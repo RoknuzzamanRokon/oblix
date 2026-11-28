@@ -1,27 +1,26 @@
 import { Suspense } from "react";
 
+import { LogoMark } from "@/components/shell/Logo";
 import { LoginForm } from "@/features/auth/LoginForm";
 
 export const metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen place-items-center bg-canvas px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-overlay ring-1 ring-accent/40">
-            <span className="size-5 rounded-full border-[3px] border-accent" />
-          </span>
-          <h1 className="mt-4 text-lg font-semibold tracking-[0.3em] text-white">OBLIX</h1>
-          <p className="text-xs text-ink-subtle">The Hidden Core</p>
+    <main className="grid min-h-screen place-items-center bg-canvas px-5 py-12">
+      <div className="flex w-full max-w-[380px] flex-col gap-7">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <LogoMark size={40} />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-[22px] font-semibold tracking-[-0.015em]">Sign in to OBLIX</h1>
+            <p className="text-[13px] text-ink-subtle">Supplier connections and credentials for your clients</p>
+          </div>
         </div>
-        <div className="rounded-xl border border-line bg-surface p-6 ">
-          <Suspense fallback={null}>
-            <LoginForm />
-          </Suspense>
-        </div>
-        <p className="mt-6 text-center text-[11px] text-ink-soft">Authorized administrators only.</p>
+        <Suspense fallback={null}>
+          <LoginForm />
+        </Suspense>
+        <p className="text-center text-xs text-ink-subtle">Authorized administrators only. Five failed attempts lock the account for 15 minutes.</p>
       </div>
-    </div>
+    </main>
   );
 }

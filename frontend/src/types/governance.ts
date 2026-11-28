@@ -53,6 +53,27 @@ export type AdminSummary = {
 
 export type RoleInfo = { name: string; description: string | null; permissions: string[] };
 
+export type AttentionItem = {
+  severity: "error" | "warn";
+  title: string;
+  detail: string;
+  resource_type: "profile" | "tokens" | "supplier";
+  resource_id: number | null;
+};
+
+export type HealthRow = {
+  profile_id: number;
+  profile_code: string;
+  client_code: string;
+  supplier_slug: string;
+  supplier_name: string;
+  environment: "sandbox" | "production";
+  status: "success" | "failed";
+  error_code: string | null;
+  latency_ms: number | null;
+  tested_at: string;
+};
+
 export type DashboardSummary = {
   clients: { total: number; by_status: Record<string, number> };
   suppliers: { total: number; by_status: Record<string, number> };
@@ -61,4 +82,14 @@ export type DashboardSummary = {
   active_tokens: number;
   tokens_expiring_30d: number;
   failed_tests_24h: { profile_id: number; profile_code: string; client_code: string; error_code: string | null; tested_at: string }[];
+  adapters_installed: number;
+  attention: AttentionItem[];
+  health: HealthRow[];
+  system: {
+    environment: string;
+    version: string;
+    database: string;
+    schema_revision: string | null;
+    active_key_version: string | null;
+  };
 };
