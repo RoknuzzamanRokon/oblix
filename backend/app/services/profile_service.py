@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,7 +17,14 @@ from app.db.models.supplier import Supplier
 from app.repositories.client_repository import ClientRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.repositories.supplier_repository import SupplierRepository
-from app.schemas.profile import ProfileCreate, ProfileOut, ProfileUpdate
+from app.schemas.profile import (
+    LastTest,
+    ProfileCreate,
+    ProfileListItem,
+    ProfileOut,
+    ProfileUpdate,
+    ReadinessSummary,
+)
 from app.services import audit_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import AdminContext
@@ -45,6 +53,59 @@ def profile_out(p: SupplierApiProfile) -> ProfileOut:
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
+
+
+def profile_list_items(
+    db: Session, profiles: Sequence[SupplierApiProfile]
+) -> list[ProfileListItem]:
+    """List rows with a readiness summary and the latest connection test."""
+    from app.db.models.connection_test import ConnectionTestLog
+    from app.services.connection_config_service import ConnectionConfigService
+
+    ids = [p.id for p in profiles]
+    last: dict[int, ConnectionTestLog] = {}
+    if ids:
+        latest = (
+            select(func.max(ConnectionTestLog.id))
+            .where(ConnectionTestLog.profile_id.in_(ids))
+            .group_by(ConnectionTestLog.profile_id)
+        )
+        for row in db.scalars(select(ConnectionTestLog).where(ConnectionTestLog.id.in_(latest))):
+            last[row.profile_id] = row
+
+    config = ConnectionConfigService(db)
+    items: list[ProfileListItem] = []
+    for p in profiles:
+        report = config.report(p)
+        if not report.adapter_available:
+            label = "No adapter"
+        elif not p.client.is_active:
+            label = "Client not active"
+        elif not p.supplier.is_active:
+            label = "Supplier disabled"
+        elif report.ready:
+            label = "Ready"
+        else:
+            n = len(report.problems)
+            label = f"{n} issue" if n == 1 else f"{n} issues"
+        log = last.get(p.id)
+        items.append(
+            ProfileListItem(
+                **profile_out(p).model_dump(),
+                readiness=ReadinessSummary(
+                    ready=report.ready, label=label, issues=len(report.problems)
+                ),
+                last_test=LastTest(
+                    status=log.status,
+                    error_code=log.error_code,
+                    latency_ms=log.latency_ms,
+                    tested_at=log.tested_at,
+                )
+                if log
+                else None,
+            )
+        )
+    return items
 
 
 def choose_profile(

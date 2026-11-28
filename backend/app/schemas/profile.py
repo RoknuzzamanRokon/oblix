@@ -61,3 +61,21 @@ class ProfileOut(BaseModel):
     retry_limit: int
     created_at: datetime
     updated_at: datetime
+
+
+class ReadinessSummary(BaseModel):
+    ready: bool
+    label: str
+    issues: int
+
+
+class LastTest(BaseModel):
+    status: str
+    error_code: str | None
+    latency_ms: int | None
+    tested_at: datetime
+
+
+class ProfileListItem(ProfileOut):
+    readiness: ReadinessSummary
+    last_test: LastTest | None

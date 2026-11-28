@@ -58,7 +58,7 @@ export function CreateConnectionModal({
 
   return (
     <Modal open={open} title="New connection" onClose={onClose} wide>
-      <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label="Client" htmlFor="conn_client">
           <Select id="conn_client" required value={clientId} disabled={Boolean(fixedClientId)} onChange={(e) => setClientId(e.target.value)}>
             <option value="">Select client…</option>
@@ -94,7 +94,7 @@ export function CreateConnectionModal({
         <Field label="Base URL" htmlFor="conn_base" hint="Must use one of the supplier's allowed hosts.">
           <TextInput id="conn_base" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.supplier.com" />
         </Field>
-        <div className="col-span-2 space-y-3">
+        <div className="flex flex-col gap-3 sm:col-span-2">
           <ErrorBanner message={error} />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>

@@ -1,73 +1,140 @@
 "use client";
 
-import Link from "next/link";
+import { Play, Power } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
-import { Status } from "@/components/StatusPill";
+import { Badge, EnvBadge, Status } from "@/components/StatusPill";
+import { Columns, PageFrame } from "@/components/shell/PageFrame";
+import { Button } from "@/components/ui/Button";
 import { ErrorBanner, Loading } from "@/components/ui/Feedback";
+import { ActivityFeed } from "@/features/ActivityFeed";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { RequirePermission } from "@/features/auth/RequirePermission";
 import { AuthCard } from "@/features/connections/AuthCard";
 import { CredentialsCard } from "@/features/connections/CredentialsCard";
 import { EndpointsCard } from "@/features/connections/EndpointsCard";
-import { ProfileSettingsCard } from "@/features/connections/ProfileSettingsCard";
 import { ReadinessCard } from "@/features/connections/ReadinessCard";
+import { ResolutionPath } from "@/features/connections/ResolutionPath";
+import { SettingsCard } from "@/features/connections/SettingsCard";
 import { TestsCard } from "@/features/connections/TestsCard";
+import { apiFetch, errorMessage } from "@/lib/api";
+import { formatRelative } from "@/lib/format";
 import { useApi } from "@/lib/hooks/useApi";
-import type { Profile } from "@/types/connections";
+import type { ConnectionTest, Profile } from "@/types/connections";
 
 export function ConnectionDetail({ id }: { id: string }) {
+  const { can } = useAuth();
   const { data: profile, error, loading, setData } = useApi<Profile>(`/api/v1/admin/profiles/${encodeURIComponent(id)}`);
   const [version, setVersion] = useState(0);
+  const [testing, setTesting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  if (loading && !profile) return <Loading />;
-  if (error || !profile) return <ErrorBanner message={error ?? "Connection not found."} />;
+  if (loading && !profile) {
+    return (
+      <PageFrame crumbs={[{ label: "Connections", href: "/connections" }, { label: "…" }]}>
+        <Loading rows={8} />
+      </PageFrame>
+    );
+  }
+  if (error || !profile) {
+    return (
+      <PageFrame crumbs={[{ label: "Connections", href: "/connections" }, { label: "Not found" }]}>
+        <ErrorBanner message={error ?? "Connection not found."} />
+      </PageFrame>
+    );
+  }
 
-  const onProfileSaved = (p: Profile) => {
+  const saved = (p: Profile) => {
     setData(p);
     bump();
   };
 
+  async function runTest() {
+    if (!profile) return;
+    setTesting(true);
+    setActionError(null);
+    try {
+      await apiFetch<ConnectionTest>(`/api/v1/admin/profiles/${profile.id}/test`, { method: "POST" });
+      bump();
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  async function toggleEnabled() {
+    if (!profile) return;
+    const next = profile.status === "disabled" ? "active" : "disabled";
+    if (next === "disabled" && !window.confirm(`Disable ${profile.profile_code}? Client calls through it stop immediately.`)) return;
+    setActionError(null);
+    try {
+      saved(await apiFetch<Profile>(`/api/v1/admin/profiles/${profile.id}`, { method: "PATCH", json: { status: next } }));
+    } catch (err) {
+      setActionError(errorMessage(err));
+    }
+  }
+
   return (
-    <>
+    <PageFrame
+      crumbs={[
+        { label: "Connections", href: "/connections" },
+        { label: profile.client_code, href: `/clients/${profile.client_id}`, mono: true },
+        { label: profile.profile_code, mono: true },
+      ]}
+      actions={
+        <>
+          {can("profiles.write") ? (
+            <Button icon={Power} onClick={() => void toggleEnabled()}>
+              {profile.status === "disabled" ? "Enable" : "Disable"}
+            </Button>
+          ) : null}
+          {can("connections.test") ? (
+            <Button variant="primary" icon={Play} disabled={testing} onClick={() => void runTest()}>
+              {testing ? "Testing…" : "Run connection test"}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
       <PageHeader
-        title={profile.profile_name}
-        description={`${profile.client_code} → ${profile.supplier_name} · ${profile.environment}`}
-        actions={
-          <Link href="/connections" className="text-sm text-ink-subtle hover:text-ink">
-            ← All connections
-          </Link>
+        title={
+          <>
+            {profile.client_code} <span className="font-normal text-ink-faint">→</span> {profile.supplier_name}
+          </>
+        }
+        meta={
+          <>
+            <Status value={profile.status} />
+            <EnvBadge env={profile.environment} />
+            {profile.is_default ? <Badge>Default for {profile.client_code} · {profile.supplier_code}</Badge> : null}
+            <span>Updated {formatRelative(profile.updated_at)}</span>
+          </>
         }
       />
-      <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
-        <span className="font-mono text-ink-muted">{profile.profile_code}</span>
-        <Status value={profile.status} />
-        {profile.is_default ? (
-          <span className="rounded bg-accent-tint px-2 py-0.5 text-xs font-medium text-accent-text">Default for this client &amp; supplier</span>
-        ) : null}
-        <span className={`rounded px-2 py-0.5 text-xs font-medium ${profile.environment === "production" ? "bg-err/10 text-err-text" : "bg-overlay text-ink-soft"}`}>
-          {profile.environment}
-        </span>
-        <Link href={`/clients/${profile.client_id}`} className="text-ink-subtle underline-offset-2 hover:underline">
-          Client {profile.client_code}
-        </Link>
-        <Link href={`/suppliers/${profile.supplier_id}`} className="text-ink-subtle underline-offset-2 hover:underline">
-          Supplier {profile.supplier_code}
-        </Link>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
-          <ProfileSettingsCard key={profile.updated_at} profile={profile} onSaved={onProfileSaved} />
-          <CredentialsCard profileId={profile.id} version={version} onChanged={bump} />
-          <AuthCard profileId={profile.id} version={version} onChanged={bump} />
-          <EndpointsCard profileId={profile.id} version={version} onChanged={bump} />
-        </div>
-        <div className="space-y-6">
-          <ReadinessCard profileId={profile.id} version={version} />
-          <TestsCard profileId={profile.id} />
-        </div>
-      </div>
-    </>
+      <ErrorBanner message={actionError} />
+      <ResolutionPath profile={profile} version={version} />
+      <Columns
+        main={
+          <>
+            <CredentialsCard profileId={profile.id} version={version} onChanged={bump} />
+            <EndpointsCard profileId={profile.id} version={version} onChanged={bump} />
+            <AuthCard profileId={profile.id} version={version} onChanged={bump} />
+            <SettingsCard key={profile.updated_at} profile={profile} onSaved={saved} />
+          </>
+        }
+        side={
+          <>
+            <ReadinessCard profileId={profile.id} supplierSlug={profile.supplier_slug} version={version} />
+            <TestsCard profileId={profile.id} version={version} />
+            <RequirePermission permission="audit.read">
+              <ActivityFeed title="Activity" resourceType="profile" resourceId={profile.id} />
+            </RequirePermission>
+          </>
+        }
+      />
+    </PageFrame>
   );
 }

@@ -23,6 +23,11 @@ export type Profile = {
   updated_at: string;
 };
 
+export type ProfileListItem = Profile & {
+  readiness: { ready: boolean; label: string; issues: number };
+  last_test: { status: "success" | "failed"; error_code: string | null; latency_ms: number | null; tested_at: string } | null;
+};
+
 export type CredentialStatus = {
   credential_key: string;
   credential_type: string;

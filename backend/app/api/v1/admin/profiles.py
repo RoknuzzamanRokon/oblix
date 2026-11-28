@@ -11,9 +11,9 @@ from app.core.permissions import Perm
 from app.db.enums import Environment, ProfileStatus
 from app.repositories.profile_repository import ProfileFilter, ProfileRepository
 from app.schemas.common import Page, PageParams
-from app.schemas.profile import ProfileCreate, ProfileOut, ProfileUpdate
+from app.schemas.profile import ProfileCreate, ProfileListItem, ProfileOut, ProfileUpdate
 from app.services.auth_service import AdminContext
-from app.services.profile_service import ProfileService, profile_out
+from app.services.profile_service import ProfileService, profile_list_items, profile_out
 
 router = APIRouter(prefix="/profiles", tags=["admin-profiles"])
 
@@ -21,7 +21,7 @@ Reader = Annotated[AdminContext, Depends(require_permission(Perm.PROFILES_READ))
 Writer = Annotated[AdminContext, Depends(require_permission(Perm.PROFILES_WRITE))]
 
 
-@router.get("", response_model=Page[ProfileOut])
+@router.get("", response_model=Page[ProfileListItem])
 def list_profiles(
     _: Reader,
     db: DbSession,
@@ -31,7 +31,7 @@ def list_profiles(
     environment: Environment | None = None,
     status_: Annotated[ProfileStatus | None, Query(alias="status")] = None,
     search: Annotated[str | None, Query(max_length=100)] = None,
-) -> Page[ProfileOut]:
+) -> Page[ProfileListItem]:
     rows, total = ProfileRepository(db).search(
         ProfileFilter(
             client_id=client_id,
@@ -43,8 +43,8 @@ def list_profiles(
         offset=page.offset,
         limit=page.page_size,
     )
-    return Page[ProfileOut](
-        items=[profile_out(p) for p in rows],
+    return Page[ProfileListItem](
+        items=profile_list_items(db, rows),
         total=total,
         page=page.page,
         page_size=page.page_size,

@@ -181,3 +181,32 @@ def test_candidates_never_cross_clients_or_environments(db):
     assert [p.profile_code for p in x_cands] == ["X-SANDBOX"]
     y_cands = repo.candidates(client_id=y.id, supplier_id=tbo.id, environment="sandbox")
     assert choose_profile(y_cands, allowed_statuses=CLIENT_USABLE).id == y_profile.id
+
+
+def test_list_includes_readiness_and_last_test(client, db, acme_adapter):
+    from app.db.models.connection_test import ConnectionTestLog
+
+    from .helpers import set_credentials
+
+    admin = make_admin(db)
+    login(client)
+    x = make_client(db, "XCLIENT")
+    acme = make_supplier(db, "ACME", hosts=["api.acme.test"])
+    ready = _profile(db, x, acme, "READY", default=True)
+    ready.base_url = "https://api.acme.test"
+    db.commit()
+    set_credentials(db, ready, {"agency_code": "A", "username": "u", "password": "p"})
+    _profile(db, x, acme, "MISSING")
+    _profile(db, x, make_supplier(db, "NOADAPTER"), "NOAD")
+    db.add(
+        ConnectionTestLog(profile_id=ready.id, tested_by=admin.id, status="success", latency_ms=120)
+    )
+    db.commit()
+
+    items = {p["profile_code"]: p for p in client.get(URL).json()["items"]}
+    assert items["READY"]["readiness"] == {"ready": True, "label": "Ready", "issues": 0}
+    assert items["READY"]["last_test"]["latency_ms"] == 120
+    assert items["MISSING"]["readiness"]["ready"] is False
+    assert items["MISSING"]["readiness"]["label"].endswith("issues")
+    assert items["MISSING"]["last_test"] is None
+    assert items["NOAD"]["readiness"]["label"] == "No adapter"

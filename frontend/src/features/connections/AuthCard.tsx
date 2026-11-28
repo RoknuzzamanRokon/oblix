@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner, Loading, SuccessBanner } from "@/components/ui/Feedback";
-import { Field, Select, TextInput } from "@/components/ui/Field";
+import { Field, TextInput } from "@/components/ui/Field";
+import { Segmented } from "@/components/ui/Segmented";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
@@ -13,11 +14,11 @@ import type { AuthView } from "@/types/connections";
 
 const AUTH_LABELS: Record<string, string> = {
   none: "None",
-  basic: "HTTP Basic (username + password)",
+  basic: "Basic",
   api_key: "API key",
-  bearer: "Static bearer token",
-  oauth2_client_credentials: "OAuth2 client credentials",
-  custom: "Adapter-specific",
+  bearer: "Bearer",
+  oauth2_client_credentials: "OAuth2",
+  custom: "Custom",
 };
 
 const KEYS_BY_TYPE: Record<string, string[]> = {
@@ -28,7 +29,7 @@ const KEYS_BY_TYPE: Record<string, string[]> = {
 export function AuthCard({ profileId, version, onChanged }: { profileId: number; version: number; onChanged: () => void }) {
   const { data, error } = useApi<AuthView>(`/api/v1/admin/profiles/${profileId}/auth?v=${version}`);
   return (
-    <Card title="Supplier authentication">
+    <Card title="Supplier authentication" meta={data && !data.configured ? "Adapter default" : undefined}>
       <ErrorBanner message={error} />
       {!data ? (error ? null : <Loading />) : <AuthForm key={`${data.auth_type}-${version}`} view={data} onChanged={onChanged} />}
     </Card>
@@ -75,37 +76,57 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Auth type" htmlFor="auth_type" hint={view.configured ? undefined : "Using the adapter default until saved."}>
-          <Select id="auth_type" value={authType} disabled={!editable} onChange={(e) => setAuthType(e.target.value)}>
-            {view.allowed_auth_types.map((t) => (
-              <option key={t} value={t}>
-                {AUTH_LABELS[t] ?? t}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {authType === "oauth2_client_credentials" ? (
-          <Field label="Token endpoint" htmlFor="auth_token_endpoint" hint="Must use an allowed supplier host.">
-            <TextInput id="auth_token_endpoint" className="font-mono" value={tokenEndpoint} disabled={!editable} onChange={(e) => setTokenEndpoint(e.target.value)} placeholder="https://auth.supplier.com/oauth/token" />
-          </Field>
-        ) : null}
-        {keys.map((k) => (
-          <Field key={k} label={k} htmlFor={`auth_cfg_${k}`}>
-            <TextInput id={`auth_cfg_${k}`} value={config[k] ?? ""} disabled={!editable} onChange={(e) => setConfig((prev) => ({ ...prev, [k]: e.target.value }))} />
-          </Field>
-        ))}
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-ink-soft">Auth type</span>
+        <div className="overflow-x-auto">
+          <Segmented
+            label="Auth type"
+            disabled={!editable}
+            value={authType}
+            onChange={setAuthType}
+            options={view.allowed_auth_types.map((t) => ({ value: t, label: AUTH_LABELS[t] ?? t }))}
+          />
+        </div>
       </div>
+      {authType === "oauth2_client_credentials" || keys.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {authType === "oauth2_client_credentials" ? (
+            <div className="sm:col-span-2">
+              <Field label="Token endpoint" htmlFor="auth_token_endpoint" hint="Must use an allowed supplier host.">
+                <TextInput
+                  id="auth_token_endpoint"
+                  className="font-mono"
+                  value={tokenEndpoint}
+                  disabled={!editable}
+                  onChange={(e) => setTokenEndpoint(e.target.value)}
+                  placeholder="https://auth.supplier.com/oauth/token"
+                />
+              </Field>
+            </div>
+          ) : null}
+          {keys.map((k) => (
+            <Field key={k} label={k} htmlFor={`auth_cfg_${k}`}>
+              <TextInput
+                id={`auth_cfg_${k}`}
+                className="font-mono"
+                value={config[k] ?? ""}
+                disabled={!editable}
+                onChange={(e) => setConfig((prev) => ({ ...prev, [k]: e.target.value }))}
+              />
+            </Field>
+          ))}
+        </div>
+      ) : null}
       <p className="text-xs text-ink-subtle">
         Required credentials for this auth type: <span className="font-mono">{view.required_credentials.join(", ") || "none"}</span>.
-        Secrets are never stored here — use the Credentials section.
+        Secrets go in Credentials, never here.
       </p>
       <ErrorBanner message={error} />
       <SuccessBanner message={saved} />
       {editable ? (
         <div className="flex justify-end">
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? "Saving…" : "Save authentication"}
           </Button>
         </div>
