@@ -24,6 +24,7 @@ Base path: `/api/v1`. Interactive docs (non-production): `/api/docs`.
 | GET | `/admin/admins`, `/admin/roles` | admins.read |
 | GET/POST | `/admin/clients` | clients.read / clients.write |
 | GET/PATCH | `/admin/clients/{id}` | clients.read / clients.write |
+| GET | `/admin/clients/{id}/traffic` | clients.read |
 | GET/POST | `/admin/suppliers` | suppliers.read / suppliers.write |
 | GET/PATCH | `/admin/suppliers/{id}` | suppliers.read / suppliers.write |
 | PUT | `/admin/suppliers/{id}/capabilities` | suppliers.write |
@@ -42,6 +43,19 @@ Base path: `/api/v1`. Interactive docs (non-production): `/api/docs`.
 | GET/POST | `/admin/clients/{id}/tokens` | tokens.read / tokens.write |
 | POST | `/admin/tokens/{id}/revoke`, `/admin/tokens/{id}/rotate` | tokens.write |
 | GET | `/admin/audit-logs` | audit.read |
+
+List extras: `GET /admin/clients` rows carry `usage` (connections, production connections,
+active tokens, last API use); `GET /admin/suppliers` rows carry `adapter_installed`,
+`adapter_name`, `supported_operations`, `host_count`, `connection_count`, `client_count`;
+`GET /admin/profiles` rows carry `readiness` and `last_test`; `GET /admin/tokens` accepts
+`status=active|expired|revoked` and `search`.
+
+`GET /admin/clients/{id}/traffic?after_id=&window_minutes=60&limit=50&environment=` returns
+the client's API calls newer than `after_id` (newest first) plus aggregates for the window:
+calls per minute, success rate, p50/p95 latency, per endpoint, per app (token) and problems.
+`blocked_at_oblix` marks calls OBLIX refused before contacting the supplier. Rows hold call
+facts only, never request or response bodies, headers, tokens or credentials. The dashboard
+polls it every 2.5 s. Old rows are removed with `python -m app.cli prune-request-logs --days 30`.
 
 Credential values are write-only. `GET .../credentials` returns key names, types, key
 version and a masked value only. Token creation/rotation returns `raw_token` exactly once.

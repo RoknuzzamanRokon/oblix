@@ -1,7 +1,7 @@
 # Database
 
 SQLite in development (`backend/data/oblix.db`), MySQL later. All schema changes go
-through Alembic (`backend/alembic/versions`, revisions `0001`–`0010`).
+through Alembic (`backend/alembic/versions`, revisions `0001`–`0011`).
 
 ## Tables
 | Table | Purpose | Key constraints |
@@ -20,6 +20,7 @@ through Alembic (`backend/alembic/versions`, revisions `0001`–`0010`).
 | `supplier_endpoint_configs` | Per-operation overrides | unique (profile_id, endpoint_key) |
 | `supplier_auth_configs` | Auth type + non-secret config + token endpoint | unique profile_id |
 | `connection_test_logs` | Sanitized test results | index (profile_id, tested_at) |
+| `client_request_logs` | One row per client API call: endpoint, operation, token, status, HTTP/error code, latency (no payloads) | index (client_id, id), index created_at; token/profile FK SET NULL |
 
 ## Portability rules
 - SQLAlchemy 2 typed models, portable types (`BigInteger` → `INTEGER` on SQLite for rowid).
@@ -33,10 +34,10 @@ through Alembic (`backend/alembic/versions`, revisions `0001`–`0010`).
 ## MySQL migration checklist (Phase 12)
 1. `pip install PyMySQL` and create the database with `utf8mb4`.
 2. Generate DDL for review: `DATABASE_URL=mysql+pymysql://... alembic upgrade head --sql`
-   (verified to render all 18 tables without errors).
+   (verified to render all 19 tables without errors).
 3. Run `alembic upgrade head` against an empty MySQL schema and run the test suite against it.
 4. Export SQLite data and import in dependency order (clients/suppliers → profiles →
-   credentials/endpoints/auth → tokens → audit). Ciphertext moves unchanged; keep the same
+   credentials/endpoints/auth → tokens → audit → request logs, or skip request logs). Ciphertext moves unchanged; keep the same
    encryption keys and token pepper.
 5. Rehearse on a copy, verify connection tests and client calls, then switch `DATABASE_URL`.
 Changing the URL alone is not a migration.

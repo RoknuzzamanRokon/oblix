@@ -45,15 +45,15 @@ Map of modules and important files. Updated with every task.
 | `app/schemas/audit.py` | `AuditLogOut` |
 | `app/db/models/client.py` | `Client` (code immutable, status active/suspended/disabled) |
 | `app/repositories/client_repository.py` | Client search (escaped `icontains`), lookups |
-| `app/services/client_service.py` | Create / update / status with audit |
+| `app/services/client_service.py` | Create / update / status with audit; `client_list_items()` usage counts |
 | `app/services/changes.py` | `apply_changes()` — PATCH helper returning a from/to diff for audit |
 | `app/schemas/client.py` | Client request/response models |
-| `app/api/v1/admin/clients.py` | `GET/POST /admin/clients`, `GET/PATCH /admin/clients/{id}` |
+| `app/api/v1/admin/clients.py` | `GET/POST /admin/clients` (rows with usage counts), `GET/PATCH /admin/clients/{id}`, `GET /admin/clients/{id}/traffic` |
 | `app/core/operations.py` | `SupplierOperation` enum, `IDEMPOTENT_OPERATIONS` |
 | `app/core/url_safety.py` | SSRF helpers: allowed-host normalisation, base-URL validation, public-IP check |
 | `app/db/models/supplier.py` | `Supplier`, `SupplierCapability`, `SupplierAllowedHost` |
 | `app/repositories/supplier_repository.py` | Supplier search / lookups (code, slug) |
-| `app/services/supplier_service.py` | Create / update / replace capabilities / replace allowed hosts, audited |
+| `app/services/supplier_service.py` | Create / update / replace capabilities / replace allowed hosts, audited; `supplier_list_items()` adapter + usage facts |
 | `app/schemas/supplier.py` | Supplier request/response models |
 | `app/api/v1/admin/suppliers.py` | `GET/POST /admin/suppliers`, `GET/PATCH /{id}`, `PUT /{id}/capabilities`, `PUT /{id}/allowed-hosts` |
 | `app/core/encryption.py` | AES-256-GCM `encrypt()`/`decrypt()`, versioned `Keyring`, `credential_aad()` |
@@ -62,14 +62,14 @@ Map of modules and important files. Updated with every task.
 | `app/repositories/token_repository.py` | Token lookup by hash, filtered listing |
 | `app/services/token_service.py` | Create / revoke / rotate (audited), `token_out()` |
 | `app/schemas/token.py` | Token request/response models (`TokenCreated.raw_token` shown once) |
-| `app/api/v1/admin/tokens.py` | `GET /admin/tokens`, `GET/POST /admin/clients/{id}/tokens`, `POST /admin/tokens/{id}/revoke|rotate` |
+| `app/api/v1/admin/tokens.py` | `GET /admin/tokens` (status, search, env, client filters), `GET/POST /admin/clients/{id}/tokens`, `POST /admin/tokens/{id}/revoke|rotate` |
 | `app/services/client_auth_service.py` | Bearer token auth → `ClientContext` (client, token, env, scopes); status/expiry/revocation checks |
 | `app/api/v1/client/router.py` | Client routers (`/client/*` and `/connections/*`) |
 | `app/api/v1/client/me.py` | `GET /api/v1/client/me` |
 | `app/schemas/client_api.py` | Client-facing response models |
 | `app/db/models/profile.py` | `SupplierApiProfile` (client + supplier + environment, `default_key` uniqueness) |
 | `app/repositories/profile_repository.py` | Profile search; `candidates()` scoped by client_id (tenant boundary) |
-| `app/services/profile_service.py` | Create / update / set-default (audited); `choose_profile()` selection rules |
+| `app/services/profile_service.py` | Create / update / set-default (audited); `choose_profile()` selection rules; `profile_list_items()` readiness + last test |
 | `app/schemas/profile.py` | Profile request/response models |
 | `app/api/v1/admin/profiles.py` | `GET/POST /admin/profiles`, `GET/PATCH /{id}`, `POST /{id}/set-default` |
 | `app/db/models/credential.py` | `SupplierCredential` (ciphertext + key version, per profile/key) |
@@ -98,13 +98,16 @@ Map of modules and important files. Updated with every task.
 | `app/connection_manager/executor.py` | `execute()` — runs adapter operation, sanitises unexpected failures |
 | `app/core/idempotency.py` | In-memory `Idempotency-Key` store for booking/cancel (single instance) |
 | `app/services/client_connection_service.py` | Client-safe connection listing / selected connection |
-| `app/api/v1/client/connections.py` | `GET /client/connections[/{supplier}]`, `POST /connections/{supplier}/{operation}` |
+| `app/api/v1/client/connections.py` | `GET /client/connections[/{supplier}]`, `POST /connections/{supplier}/{operation}`; every call recorded in `client_request_logs` |
 | `app/db/models/connection_test.py` | `ConnectionTestLog` (sanitized results) |
 | `app/services/connection_test_service.py` | Runs adapter `test_connection()` for a profile, logs + audits result |
 | `app/api/v1/admin/connection_tests.py` | `POST /admin/profiles/{id}/test`, `GET /{id}/tests` |
-| `app/services/dashboard_service.py` | Dashboard counts (clients, suppliers, connections, tokens, failed tests) |
+| `app/services/dashboard_service.py` | Dashboard counts, needs-attention list, connection health, system info |
+| `app/db/models/request_log.py` | `ClientRequestLog` — one row per client API call (no payloads or secrets) |
+| `app/services/request_log_service.py` | `record()` (best effort), `traffic()` window aggregates, `blocked_at_oblix()`, `prune()` |
+| `app/schemas/traffic.py` | Live traffic response models |
 | `app/api/v1/admin/dashboard.py` | `GET /admin/dashboard` |
-| `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials` |
+| `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials`, `prune-request-logs` |
 | `app/db/enums.py` | Status enums stored as VARCHAR |
 | `app/db/models/iam.py` | `AdminUser`, `Role`, `Permission`, join tables, `AdminSession` |
 | `app/repositories/admin_repository.py` | Admin/role/permission/session queries |
@@ -117,7 +120,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs, `0011` client request logs) |
 | `scripts/mock_supplier.py` | Fake supplier API on 127.0.0.1:9100 (Basic auth, agency-specific data) |
 | `scripts/demo_seed.py` | Seeds demo supplier/clients/profiles/credentials/tokens through the admin API |
 | `scripts/example_client.py` | Example consuming application using a client token |
@@ -128,34 +131,38 @@ Map of modules and important files. Updated with every task.
 | `tests/` | Pytest suite |
 
 ## Frontend (`frontend/`)
+Dark, Linear-style UI built from the approved mockups (design tokens in `globals.css`).
+
 | Path | Purpose |
 |------|---------|
 | `frontend/README.md` | Setup, run and check commands |
 | `next.config.ts` | `/api/*` rewrite to FastAPI (`OBLIX_BACKEND_URL`), security headers |
-| `src/app/layout.tsx` | Root layout, metadata |
 | `src/proxy.ts` | Optimistic redirect to `/login` when no session cookie (backend still enforces) |
+| `src/app/globals.css` | Tailwind v4 `@theme` tokens (surfaces, lines, ink, accent, status), focus, live-dot and row-in animations |
+| `src/app/layout.tsx` | Root layout, Inter + JetBrains Mono (fontsource), dark viewport |
 | `src/app/login/page.tsx` | Sign-in page |
-| `src/app/(dashboard)/layout.tsx` | Dashboard shell wrapped in `AuthProvider` |
-| `src/app/(dashboard)/page.tsx` | Overview page |
-| `src/app/(dashboard)/clients/` | Client list + `[id]` detail pages |
-| `src/app/(dashboard)/suppliers/` | Supplier list + `[id]` detail pages |
-| `src/components/` | Shared UI: `Sidebar`, `PageHeader`, `Card`, `StatusPill` (`Status`, `statusTone`) |
-| `src/components/ui/` | Primitives: `Button`, `Field`/`TextInput`/`TextArea`/`Select`, `Modal`, `Table`, `Pagination`, feedback banners |
-| `src/app/(dashboard)/connections/` | Connection list + `[id]` detail pages |
-| `src/features/connections/` | `ConnectionList`, `CreateConnectionModal`, `ConnectionDetail` + cards: settings, credentials (write-only), auth, endpoints, readiness, tests |
-| `src/app/(dashboard)/tokens/`, `audit-logs/`, `admins/` | Token management, audit viewer, administrators & roles |
-| `src/features/tokens/` | `TokenList` (revoke/rotate), `CreateTokenModal`, `RawTokenModal` (show-once) |
-| `src/features/audit/AuditLogList.tsx` | Filterable audit table with expandable sanitized metadata |
-| `src/features/admins/AdminList.tsx` | Administrators and role permission matrix |
-| `src/features/DashboardOverview.tsx` | Overview stat cards and failed tests |
-| `src/features/clients/` | `ClientList`, `CreateClientModal`, `ClientDetail` (edit + status) |
-| `src/features/suppliers/` | `SupplierList`, `CreateSupplierModal`, `SupplierDetail` (info, capabilities, allowed hosts) |
-| `src/lib/hooks/useApi.ts` | `useApi()` GET hook with reload, `useDebounced()`, `buildQuery()` |
-| `src/lib/format.ts` | `formatDateTime()` for UTC timestamps |
-| `src/features/SystemStatus.tsx` | Backend health card |
-| `src/features/auth/AuthProvider.tsx` | Loads `/admin/auth/me`, `useAuth()` (`admin`, `can()`, `logout()`), redirects on 401 |
-| `src/features/auth/LoginForm.tsx` | Login form (safe `next` redirect) |
-| `src/features/auth/RequirePermission.tsx` | Permission-gated rendering, `NoAccess` |
+| `src/app/not-found.tsx` | 404 page |
+| `src/app/(dashboard)/layout.tsx` | Dashboard shell (sidebar + content) wrapped in `AuthProvider` |
+| `src/app/(dashboard)/page.tsx` | Overview |
+| `src/app/(dashboard)/clients/`, `suppliers/`, `connections/` | List + `[id]` detail pages (`?new=1` opens the create dialog) |
+| `src/app/(dashboard)/tokens/`, `audit-logs/`, `admins/` | Client tokens, audit log, administrators |
+| `src/app/(dashboard)/traffic/` | Live traffic (`?client=ID`) |
+| `src/components/shell/` | `PageFrame` (breadcrumbs, actions, `Columns`), `CommandPalette` (Cmd/Ctrl+K), `LogoMark` |
+| `src/components/Sidebar.tsx` | Navigation with counts, user block, sign out |
+| `src/components/Card.tsx`, `PageHeader.tsx`, `StatusPill.tsx` | Card, page title block, `StatusPill`/`Badge`/`Status`/`EnvBadge`/`Chips`/`Dot` |
+| `src/components/ui/` | `Button`/`ButtonLink`, `Field`/`TextInput`/`TextArea`/`Select`, `Table`/`Tr`/`TwoLine`, `Segmented`, `FilterSelect`, `SearchInput`, `Switch`, `Modal`, `Pagination`, `Feedback` (banners, skeleton, empty state) |
+| `src/features/DashboardOverview.tsx` | Inventory, needs attention, connection health, system, activity |
+| `src/features/ActivityFeed.tsx` | Audit-backed activity list (by client or resource) |
+| `src/features/clients/` | `ClientsScreen`, `ClientDetail` (connections, tokens, details, summary, activity), `CreateClientModal` |
+| `src/features/suppliers/` | `SuppliersScreen`, `SupplierDetail` (capabilities, allowed hosts, adapter contract, usage, details), `CreateSupplierModal` |
+| `src/features/connections/` | `ConnectionsScreen` + `ConnectionTable`, `CreateConnectionModal`, `ConnectionDetail` with `ResolutionPath`, `CredentialsCard` (write-only), `EndpointsCard`, `AuthCard`, `SettingsCard`, `ReadinessCard`, `TestsCard` |
+| `src/features/tokens/` | `TokensScreen`, `TokenTable` + `useTokenActions` (rotate/revoke), `CreateTokenModal`, `RawTokenModal` (show-once) |
+| `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
+| `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |
+| `src/features/traffic/LiveTraffic.tsx` | Animated request flow, summary, live feed, problems; 2.5 s polling, pause, reduced motion |
+| `src/features/auth/` | `AuthProvider` (`useAuth()`: `admin`, `can()`, `logout()`), `LoginForm`, `RequirePermission`/`NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
-| `src/lib/navigation.ts` | Sidebar navigation config (`ready`, `permission` per item) |
-| `src/types/` | Shared API types (`api.ts`, `auth.ts`, `registry.ts`, `connections.ts`, `governance.ts`) |
+| `src/lib/hooks/useApi.ts` | `useApi()` GET hook, `useDebounced()`, `buildQuery()` |
+| `src/lib/format.ts` | UTC parsing, date/time/relative/latency formatting |
+| `src/lib/navigation.ts` | Sidebar items, permissions, count keys |
+| `src/types/` | Shared API types (`api`, `auth`, `registry`, `connections`, `governance`, `traffic`) |

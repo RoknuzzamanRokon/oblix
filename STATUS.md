@@ -1,6 +1,6 @@
 # OBLIX — Status
 
-Last updated: 2026-11-25 — MVP release candidate `v0.1.0-rc.1`
+Last updated: 2026-11-28 — MVP release candidate `v0.1.0-rc.1` + UI rebuild and live traffic
 
 ## Completed
 - T01 Repository init + project docs
@@ -28,6 +28,9 @@ Last updated: 2026-11-25 — MVP release candidate `v0.1.0-rc.1`
 - T24 Connections dashboard — list with filters, create modal, detail page (settings + set default, write-only credential form with masked list, auth config, endpoint overrides, readiness, connection tests); client detail shows its connections
 - T25 Tokens / audit / overview — `GET /admin/dashboard`, overview cards, tokens page (issue with scopes + expiry, show-once modal, revoke, rotate), client token section, audit log viewer, administrators & roles page (222 tests)
 - T26 MVP verification — fresh-clone setup test (found and fixed `.env` leaking into tests), MySQL DDL rendered for all 18 tables, live end-to-end run with the mock supplier, docs/API.md and docs/DATABASE.md
+- U1–U6 UI rebuild from the approved mockups — dark design tokens, shell (sidebar counts, breadcrumbs, command palette), overview, clients, suppliers, connections (resolution path, write-only credentials dialog), tokens, audit log, administrators; list APIs return the extra facts the screens need (usage, readiness, last test, adapter state, token status filter)
+- U7 Live traffic — `client_request_logs` (migration 0011) written on every client API call (call facts only), `GET /admin/clients/{id}/traffic`, animated `/traffic` page, `prune-request-logs` CLI (232 tests)
+- U8 Verification — backend tests, ruff, mypy; frontend lint, typecheck, build; 28-check smoke run through the Next.js proxy with the mock supplier (seed, client calls, traffic, every page)
 
 ## In progress
 - —
@@ -35,6 +38,8 @@ Last updated: 2026-11-25 — MVP release candidate `v0.1.0-rc.1`
 ## Next
 - T23 TBO adapter as soon as the API documentation and sandbox credentials arrive, then tag `v0.1.0`
 - Phase 11: more suppliers and operations
+- Visual review of the rebuilt UI in a browser (no browser in the build VM)
+- Schedule `prune-request-logs` (for example daily, 30 days) when deploying
 - Phase 12: MySQL rehearsal, backups, key-rotation drill, HTTPS deployment (Linux), monitoring,
   load tests, security review; move rate limiter and idempotency store to Redis/DB before
   running more than one backend instance
@@ -73,6 +78,9 @@ Last updated: 2026-11-25 — MVP release candidate `v0.1.0-rc.1`
 | T24 | Dashboard: connections/credentials/endpoints | done |
 | T25 | Dashboard: tokens/audit/overview | done |
 | T26 | MVP verification + v0.1.0 | done (rc.1; final tag after T23) |
+| U1–U6 | UI rebuild from mockups | done |
+| U7 | Live traffic (request logs + page) | done |
+| U8 | UI + traffic verification | done |
 
 ## MVP Definition of Done (blueprint section 21)
 | Item | Status | Evidence |
