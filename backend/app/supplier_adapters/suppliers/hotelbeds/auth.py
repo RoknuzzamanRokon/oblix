@@ -1,6 +1,6 @@
-"""Hotelbeds request signing.
+"""Hotelbeds request signing (Getting Started page, see docs/README.md).
 
-DRAFT, from public Hotelbeds material; confirm against docs/README.md. Every call carries:
+Every call carries:
 - Api-key:     the API key
 - X-Signature: hex SHA-256 of api_key + secret + current Unix time in seconds
 """

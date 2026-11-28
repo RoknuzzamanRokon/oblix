@@ -1,9 +1,13 @@
 """OBLIX `availability` -> Hotelbeds Booking API, Availability.
 
-The client sends the Hotelbeds request body as-is and gets the Hotelbeds response back
-as-is; OBLIX does not translate either.
+    POST /hotel-api/1.0/hotels
 
-DRAFT: path and method to confirm in ../docs/README.md.
+The client sends the Hotelbeds request body and gets the Hotelbeds response back; OBLIX
+translates neither. Searches are by hotel code (up to 2,000 per request):
+
+    {"stay": {"checkIn": "2027-06-15", "checkOut": "2027-06-16"},
+     "occupancies": [{"rooms": 1, "adults": 2, "children": 0}],
+     "hotels": {"hotel": [1067, 1070]}}
 """
 
 from __future__ import annotations

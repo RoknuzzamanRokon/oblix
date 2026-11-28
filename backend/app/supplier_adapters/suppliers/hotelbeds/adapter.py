@@ -1,8 +1,7 @@
 """Hotelbeds (APItude) supplier adapter.
 
-DRAFT: not listed in BUILTIN_MODULES yet, so the running app does not load it. It goes
-live once docs/README.md is filled in and the code is checked against the Hotelbeds
-sandbox.
+Not listed in BUILTIN_MODULES yet, so the running app does not load it. It goes live
+once the code has been checked against the Hotelbeds sandbox (docs/README.md).
 
     adapter.py      contract and routing (this file)
     auth.py         Api-key / X-Signature headers
@@ -26,8 +25,10 @@ from app.supplier_adapters.suppliers.hotelbeds.auth import API_KEY, SECRET
 from app.supplier_adapters.suppliers.hotelbeds.operations import availability, content
 from app.supplier_adapters.suppliers.hotelbeds.request import send
 
-# Cheap authenticated call for the dashboard connection test. DRAFT: confirm in docs.
-STATUS_PATH = "/hotel-api/1.0/status"
+# Hotelbeds has no status operation. The connection test reads one row of the language
+# list instead: the smallest authenticated call. It still counts against the quota.
+CONNECTION_TEST_PATH = "/hotel-content-api/1.0/types/languages"
+CONNECTION_TEST_PARAMS = {"from": 1, "to": 1}
 
 
 @register
@@ -47,8 +48,8 @@ class HotelbedsAdapter(SupplierAdapter):
             SupplierOperation.CONTENT: content.SPEC,
         },
         notes=(
-            "Base URL https://api.test.hotelbeds.com (sandbox) or https://api.hotelbeds.com "
-            "(production); add the same host to the supplier's allowed hosts."
+            "Sandbox base URL https://api.test.hotelbeds.com (allowed host "
+            "api.test.hotelbeds.com). Test keys allow 50 requests a day."
         ),
     )
 
@@ -63,6 +64,6 @@ class HotelbedsAdapter(SupplierAdapter):
         return await content.run(connection, payload, http)
 
     async def test_connection(self, connection: ResolvedConnection, http: SupplierHttp) -> str:
-        url = connection.base_url.rstrip("/") + STATUS_PATH
-        await send(connection, http, "GET", url, idempotent=True)
+        url = connection.base_url.rstrip("/") + CONNECTION_TEST_PATH
+        await send(connection, http, "GET", url, params=CONNECTION_TEST_PARAMS, idempotent=True)
         return "Hotelbeds accepted the API key and signature."
