@@ -1,4 +1,4 @@
-import { Building2, KeyRound, LayoutDashboard, type LucideIcon, Network, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { Activity, Building2, KeyRound, LayoutDashboard, type LucideIcon, Network, ScrollText, ShieldCheck, Users } from "lucide-react";
 
 export type NavItem = {
   key: string;
@@ -17,6 +17,7 @@ export const MAIN_NAV: NavItem[] = [
   { key: "suppliers", label: "Suppliers", href: "/suppliers", icon: Building2, permission: "suppliers.read", countKey: "suppliers" },
   { key: "connections", label: "Connections", href: "/connections", icon: Network, permission: "profiles.read", countKey: "connections" },
   { key: "tokens", label: "Client tokens", href: "/tokens", icon: KeyRound, permission: "tokens.read" },
+  { key: "traffic", label: "Live traffic", href: "/traffic", icon: Activity, permission: "clients.read" },
 ];
 
 export const GOVERNANCE_NAV: NavItem[] = [

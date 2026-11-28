@@ -1,13 +1,13 @@
 "use client";
 
-import { KeyRound, Plus } from "lucide-react";
+import { Activity, KeyRound, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
 import { Status } from "@/components/StatusPill";
 import { Columns, PageFrame } from "@/components/shell/PageFrame";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState, ErrorBanner, Loading, SuccessBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -58,6 +58,9 @@ export function ClientDetail({ id }: { id: string }) {
       ]}
       actions={
         <>
+          <ButtonLink href={`/traffic?client=${client.id}`} icon={Activity}>
+            Live traffic
+          </ButtonLink>
           {can("tokens.write") && client.status === "active" ? (
             <Button icon={KeyRound} onClick={() => setNewToken(true)}>
               Issue token

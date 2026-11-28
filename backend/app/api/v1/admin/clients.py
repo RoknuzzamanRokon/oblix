@@ -8,10 +8,12 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import DbSession, require_permission
 from app.core.permissions import Perm
-from app.db.enums import ClientStatus
+from app.db.enums import ClientStatus, Environment
 from app.repositories.client_repository import ClientRepository
 from app.schemas.client import ClientCreate, ClientListItem, ClientOut, ClientUpdate
 from app.schemas.common import Page, PageParams
+from app.schemas.traffic import TrafficResponse
+from app.services import request_log_service
 from app.services.auth_service import AdminContext
 from app.services.client_service import ClientService, client_list_items
 
@@ -56,3 +58,25 @@ def get_client(client_id: int, _: Reader, db: DbSession) -> ClientOut:
 @router.patch("/{client_id}", response_model=ClientOut)
 def update_client(client_id: int, body: ClientUpdate, actor: Writer, db: DbSession) -> ClientOut:
     return ClientOut.model_validate(ClientService(db).update(client_id, body, actor))
+
+
+@router.get("/{client_id}/traffic", response_model=TrafficResponse)
+def client_traffic(
+    client_id: int,
+    _: Reader,
+    db: DbSession,
+    after_id: Annotated[int | None, Query(ge=0)] = None,
+    window_minutes: Annotated[int, Query(ge=5, le=1440)] = 60,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    environment: Environment | None = None,
+) -> TrafficResponse:
+    """Recent OBLIX API calls made with this client's tokens (no payloads or secrets)."""
+    ClientService(db).get(client_id)  # 404 for unknown clients
+    return request_log_service.traffic(
+        db,
+        client_id,
+        window_minutes=window_minutes,
+        after_id=after_id,
+        limit=limit,
+        environment=environment.value if environment else None,
+    )

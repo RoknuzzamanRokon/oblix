@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Header, Request
@@ -24,6 +25,7 @@ from app.db.enums import ClientScope
 from app.schemas.client_api import ConnectionInfo, ConnectionList, OperationMeta, OperationResponse
 from app.services.client_auth_service import ClientContext
 from app.services.client_connection_service import ClientConnectionService
+from app.services.request_log_service import record
 
 logger = logging.getLogger("oblix.client_api")
 
@@ -35,14 +37,74 @@ ConnectionsReader = Annotated[ClientContext, Depends(require_scope(ClientScope.C
 MAX_BODY_BYTES = 1_000_000
 
 
+def _ms(started: float) -> int:
+    return int((time.perf_counter() - started) * 1000)
+
+
 @meta_router.get("", response_model=ConnectionList)
-def list_connections(ctx: ConnectionsReader, db: DbSession) -> ConnectionList:
-    return ClientConnectionService(db).list(ctx)
+def list_connections(request: Request, ctx: ConnectionsReader, db: DbSession) -> ConnectionList:
+    started = time.perf_counter()
+    try:
+        result = ClientConnectionService(db).list(ctx)
+    except OblixError as exc:
+        record(
+            db,
+            ctx,
+            method="GET",
+            endpoint=request.url.path,
+            operation="list_connections",
+            http_status=exc.status_code,
+            latency_ms=_ms(started),
+            error_code=exc.code,
+            request_id=get_request_id(),
+        )
+        raise
+    record(
+        db,
+        ctx,
+        method="GET",
+        endpoint=request.url.path,
+        operation="list_connections",
+        http_status=200,
+        latency_ms=_ms(started),
+        request_id=get_request_id(),
+    )
+    return result
 
 
 @meta_router.get("/{supplier}", response_model=ConnectionInfo)
-def get_connection(supplier: str, ctx: ConnectionsReader, db: DbSession) -> ConnectionInfo:
-    return ClientConnectionService(db).get(ctx, supplier)
+def get_connection(
+    supplier: str, request: Request, ctx: ConnectionsReader, db: DbSession
+) -> ConnectionInfo:
+    started = time.perf_counter()
+    try:
+        result = ClientConnectionService(db).get(ctx, supplier)
+    except OblixError as exc:
+        record(
+            db,
+            ctx,
+            method="GET",
+            endpoint=request.url.path,
+            operation="get_connection",
+            supplier_slug=supplier.lower()[:100],
+            http_status=exc.status_code,
+            latency_ms=_ms(started),
+            error_code=exc.code,
+            request_id=get_request_id(),
+        )
+        raise
+    record(
+        db,
+        ctx,
+        method="GET",
+        endpoint=request.url.path,
+        operation="get_connection",
+        supplier_slug=supplier.lower()[:100],
+        http_status=200,
+        latency_ms=_ms(started),
+        request_id=get_request_id(),
+    )
+    return result
 
 
 def _store(request: Request) -> IdempotencyStore:
@@ -68,6 +130,9 @@ async def run_operation(
     The client is identified only by the bearer token; any client identifiers inside the
     payload are passed to the supplier untouched and never used to pick credentials.
     """
+    started = time.perf_counter()
+    endpoint = request.url.path
+    slug = supplier.lower()[:100]
     length = request.headers.get("content-length")
     if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
         raise OblixError(ErrorCode.VALIDATION_ERROR, "Request body is too large.", status_code=413)
@@ -81,6 +146,18 @@ async def run_operation(
         if replay is not None:
             response = OperationResponse.model_validate(replay)
             response.meta.idempotent_replay = True
+            await run_in_threadpool(
+                record,
+                db,
+                ctx,
+                method="POST",
+                endpoint=endpoint,
+                operation=operation.value,
+                supplier_slug=slug,
+                http_status=200,
+                latency_ms=_ms(started),
+                request_id=get_request_id(),
+            )
             return response
 
     try:
@@ -91,6 +168,19 @@ async def run_operation(
     except OblixError as exc:
         if idem_key:
             _store(request).abandon(idem_key)
+        await run_in_threadpool(
+            record,
+            db,
+            ctx,
+            method="POST",
+            endpoint=endpoint,
+            operation=operation.value,
+            supplier_slug=slug,
+            http_status=exc.status_code,
+            latency_ms=_ms(started),
+            error_code=exc.code,
+            request_id=get_request_id(),
+        )
         logger.info(
             "client operation failed",
             extra={
@@ -104,6 +194,19 @@ async def run_operation(
     except Exception:
         if idem_key:
             _store(request).abandon(idem_key)
+        await run_in_threadpool(
+            record,
+            db,
+            ctx,
+            method="POST",
+            endpoint=endpoint,
+            operation=operation.value,
+            supplier_slug=slug,
+            http_status=500,
+            latency_ms=_ms(started),
+            error_code=ErrorCode.INTERNAL_ERROR,
+            request_id=get_request_id(),
+        )
         raise
 
     response = OperationResponse(
@@ -121,6 +224,21 @@ async def run_operation(
     )
     if idem_key:
         _store(request).complete(idem_key, response.model_dump(mode="json"))
+    await run_in_threadpool(
+        record,
+        db,
+        ctx,
+        method="POST",
+        endpoint=endpoint,
+        operation=operation.value,
+        supplier_slug=resolution.connection.supplier_slug,
+        profile_id=resolution.connection.profile_id,
+        http_status=200,
+        latency_ms=_ms(started),
+        supplier_status=outcome.result.supplier_status,
+        attempts=outcome.attempts,
+        request_id=get_request_id(),
+    )
     logger.info(
         "client operation",
         extra={

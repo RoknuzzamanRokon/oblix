@@ -3,6 +3,7 @@
 python -m app.cli sync-rbac
 python -m app.cli create-admin --email you@example.com --name "Your Name" [--role super_admin]
 python -m app.cli create-admin ... --password-stdin   < password.txt
+python -m app.cli prune-request-logs --days 30
 """
 
 from __future__ import annotations
@@ -53,6 +54,15 @@ def _cmd_reencrypt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_prune_request_logs(args: argparse.Namespace) -> int:
+    from app.services.request_log_service import prune
+
+    with get_sessionmaker()() as db:
+        removed = prune(db, older_than_days=args.days)
+    print(f"{removed} request log row(s) older than {args.days} day(s) removed.")
+    return 0
+
+
 def _read_password(args: argparse.Namespace) -> str:
     if args.password_stdin:
         return sys.stdin.readline().rstrip("\r\n")
@@ -95,6 +105,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_reenc.add_argument("--dry-run", action="store_true")
     p_reenc.set_defaults(func=_cmd_reencrypt)
+
+    p_prune = sub.add_parser(
+        "prune-request-logs", help="Delete client request logs older than N days"
+    )
+    p_prune.add_argument("--days", type=int, default=30, choices=range(1, 3651), metavar="DAYS")
+    p_prune.set_defaults(func=_cmd_prune_request_logs)
 
     p_admin = sub.add_parser("create-admin", help="Create an administrator")
     p_admin.add_argument("--email", required=True)

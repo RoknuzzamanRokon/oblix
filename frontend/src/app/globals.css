@@ -79,6 +79,16 @@ textarea::placeholder {
   animation: oblix-live 1.6s ease-out infinite;
 }
 
+@keyframes oblix-row-in {
+  from { background-color: rgb(94 106 210 / 0.14); }
+  to { background-color: transparent; }
+}
+
+.row-in {
+  animation: oblix-row-in 1.4s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-dot { animation: none; }
+  .row-in { animation: none; }
 }

@@ -15,6 +15,7 @@ from app.db.models.iam import (
     RolePermission,
 )
 from app.db.models.profile import SupplierApiProfile
+from app.db.models.request_log import ClientRequestLog
 from app.db.models.supplier import Supplier, SupplierAllowedHost, SupplierCapability
 from app.db.models.token import ClientApiToken
 
@@ -26,6 +27,7 @@ __all__ = [
     "Base",
     "Client",
     "ClientApiToken",
+    "ClientRequestLog",
     "ConnectionTestLog",
     "Permission",
     "Role",
