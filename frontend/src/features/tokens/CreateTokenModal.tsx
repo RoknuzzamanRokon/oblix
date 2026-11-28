@@ -94,13 +94,13 @@ export function CreateTokenModal({
           </Field>
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs font-medium text-slate-600">Scopes</legend>
+          <legend className="mb-2 text-xs font-medium text-ink-soft">Scopes</legend>
           <div className="grid grid-cols-2 gap-2">
             {CLIENT_SCOPES.map((s) => (
-              <label key={s.value} className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" className="size-4 accent-core-600" checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />
+              <label key={s.value} className="flex items-center gap-2 text-sm text-ink-muted">
+                <input type="checkbox" className="size-4 accent-[#5e6ad2]" checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />
                 {s.label}
-                <span className="font-mono text-[10px] text-slate-400">{s.value}</span>
+                <span className="font-mono text-[10px] text-ink-faint">{s.value}</span>
               </label>
             ))}
           </div>

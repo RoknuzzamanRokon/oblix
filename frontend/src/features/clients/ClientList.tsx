@@ -81,9 +81,9 @@ export function ClientList() {
             }
           >
             {data.items.map((c) => (
-              <tr key={c.id} className="hover:bg-slate-50">
+              <tr key={c.id} className="hover:bg-raised">
                 <Td>
-                  <Link href={`/clients/${c.id}`} className="font-mono text-sm font-medium text-ink-900 hover:underline">
+                  <Link href={`/clients/${c.id}`} className="font-mono text-sm font-medium text-ink hover:underline">
                     {c.client_code}
                   </Link>
                 </Td>
@@ -91,7 +91,7 @@ export function ClientList() {
                 <Td>
                   <Status value={c.status} />
                 </Td>
-                <Td className="text-slate-500">{formatDateTime(c.updated_at)}</Td>
+                <Td className="text-ink-subtle">{formatDateTime(c.updated_at)}</Td>
               </tr>
             ))}
           </Table>

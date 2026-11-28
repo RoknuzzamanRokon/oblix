@@ -34,24 +34,24 @@ export function ConnectionDetail({ id }: { id: string }) {
         title={profile.profile_name}
         description={`${profile.client_code} → ${profile.supplier_name} · ${profile.environment}`}
         actions={
-          <Link href="/connections" className="text-sm text-slate-500 hover:text-slate-800">
+          <Link href="/connections" className="text-sm text-ink-subtle hover:text-ink">
             ← All connections
           </Link>
         }
       />
       <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
-        <span className="font-mono text-slate-700">{profile.profile_code}</span>
+        <span className="font-mono text-ink-muted">{profile.profile_code}</span>
         <Status value={profile.status} />
         {profile.is_default ? (
-          <span className="rounded bg-core-500/10 px-2 py-0.5 text-xs font-medium text-core-600">Default for this client &amp; supplier</span>
+          <span className="rounded bg-accent-tint px-2 py-0.5 text-xs font-medium text-accent-text">Default for this client &amp; supplier</span>
         ) : null}
-        <span className={`rounded px-2 py-0.5 text-xs font-medium ${profile.environment === "production" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600"}`}>
+        <span className={`rounded px-2 py-0.5 text-xs font-medium ${profile.environment === "production" ? "bg-err/10 text-err-text" : "bg-overlay text-ink-soft"}`}>
           {profile.environment}
         </span>
-        <Link href={`/clients/${profile.client_id}`} className="text-slate-500 underline-offset-2 hover:underline">
+        <Link href={`/clients/${profile.client_id}`} className="text-ink-subtle underline-offset-2 hover:underline">
           Client {profile.client_code}
         </Link>
-        <Link href={`/suppliers/${profile.supplier_id}`} className="text-slate-500 underline-offset-2 hover:underline">
+        <Link href={`/suppliers/${profile.supplier_id}`} className="text-ink-subtle underline-offset-2 hover:underline">
           Supplier {profile.supplier_code}
         </Link>
       </div>

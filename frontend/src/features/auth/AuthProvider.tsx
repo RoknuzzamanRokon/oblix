@@ -74,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (!value) {
     return (
-      <div className="grid min-h-screen place-items-center bg-ink-950">
-        <p className="text-sm text-slate-400">Loading OBLIX…</p>
+      <div className="grid min-h-screen place-items-center bg-canvas">
+        <p className="text-sm text-ink-faint">Loading OBLIX…</p>
       </div>
     );
   }

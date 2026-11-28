@@ -31,15 +31,15 @@ export function RawTokenModal({ created, onClose }: { created: TokenCreated | nu
     >
       {created ? (
         <div className="space-y-4">
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <p className="rounded-md border border-warn/25 bg-warn/10 px-3 py-2 text-sm text-warn">
             This is the only time the full token is shown. Store it in the consuming application&apos;s secret store.
             OBLIX keeps only a hash.
           </p>
           <div>
-            <p className="mb-1 text-xs text-slate-500">
+            <p className="mb-1 text-xs text-ink-subtle">
               {created.token.client_code} · {created.token.token_name} · {created.token.environment}
             </p>
-            <code className="block break-all rounded-md bg-ink-950 px-3 py-3 font-mono text-xs text-core-400 select-all">
+            <code className="block break-all rounded-md bg-canvas px-3 py-3 font-mono text-xs text-accent-text select-all">
               {created.raw_token}
             </code>
           </div>

@@ -37,7 +37,7 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <div>
-        <label htmlFor="email" className="block text-xs font-medium text-slate-400">
+        <label htmlFor="email" className="block text-xs font-medium text-ink-faint">
           Email
         </label>
         <input
@@ -47,12 +47,12 @@ export function LoginForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-white outline-none placeholder:text-slate-600 focus:border-core-500 focus:ring-1 focus:ring-core-500"
+          className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-white outline-none placeholder:text-ink-soft focus:border-accent focus:ring-1 focus:ring-accent/40"
           placeholder="you@company.com"
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-xs font-medium text-slate-400">
+        <label htmlFor="password" className="block text-xs font-medium text-ink-faint">
           Password
         </label>
         <input
@@ -62,18 +62,18 @@ export function LoginForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-white outline-none focus:border-core-500 focus:ring-1 focus:ring-core-500"
+          className="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-white outline-none focus:border-accent focus:ring-1 focus:ring-accent/40"
         />
       </div>
       {error ? (
-        <p role="alert" className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p role="alert" className="rounded-md bg-err/10 px-3 py-2 text-sm text-err-text">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={busy || !email || !password}
-        className="w-full rounded-md bg-core-500 px-3 py-2 text-sm font-medium text-ink-950 transition-colors hover:bg-core-400 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>

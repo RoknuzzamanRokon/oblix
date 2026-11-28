@@ -97,7 +97,7 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
           </Field>
         ))}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-subtle">
         Required credentials for this auth type: <span className="font-mono">{view.required_credentials.join(", ") || "none"}</span>.
         Secrets are never stored here — use the Credentials section.
       </p>

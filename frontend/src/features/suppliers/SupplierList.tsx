@@ -81,18 +81,18 @@ export function SupplierList() {
             }
           >
             {data.items.map((s) => (
-              <tr key={s.id} className="hover:bg-slate-50">
+              <tr key={s.id} className="hover:bg-raised">
                 <Td>
-                  <Link href={`/suppliers/${s.id}`} className="font-mono text-sm font-medium text-ink-900 hover:underline">
+                  <Link href={`/suppliers/${s.id}`} className="font-mono text-sm font-medium text-ink hover:underline">
                     {s.supplier_code}
                   </Link>
                 </Td>
                 <Td>{s.supplier_name}</Td>
-                <Td className="font-mono text-slate-500">{s.slug}</Td>
+                <Td className="font-mono text-ink-subtle">{s.slug}</Td>
                 <Td>
                   <Status value={s.status} />
                 </Td>
-                <Td className="text-slate-500">{formatDateTime(s.updated_at)}</Td>
+                <Td className="text-ink-subtle">{formatDateTime(s.updated_at)}</Td>
               </tr>
             ))}
           </Table>

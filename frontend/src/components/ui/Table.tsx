@@ -1,22 +1,48 @@
-import type { ReactNode } from "react";
+import type { ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 
-export function Table({ head, children }: { head: ReactNode; children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
-        <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
-          {head}
-        </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+import { cn } from "@/components/ui/cn";
+
+/** Plain table for use inside a flush Card (or standalone with a frame). */
+export function Table({ head, children, framed = false }: { head: ReactNode; children: ReactNode; framed?: boolean }) {
+  const table = (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[13px]">
+        <thead className="text-left text-xs text-ink-subtle">{head}</thead>
+        <tbody>{children}</tbody>
       </table>
     </div>
   );
+  return framed ? <div className="overflow-hidden rounded-xl border border-line bg-surface">{table}</div> : table;
 }
 
-export function Th({ children, className = "" }: { children?: ReactNode; className?: string }) {
-  return <th className={`px-4 py-2.5 ${className}`}>{children}</th>;
+export function Th({ children, className = "", ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <th className={cn("px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5", className)} {...props}>
+      {children}
+    </th>
+  );
 }
 
-export function Td({ children, className = "" }: { children?: ReactNode; className?: string }) {
-  return <td className={`px-4 py-3 align-middle ${className}`}>{children}</td>;
+export function Td({ children, className = "", ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <td className={cn("px-3 py-2.5 align-middle first:pl-5 last:pr-5", className)} {...props}>
+      {children}
+    </td>
+  );
+}
+
+export function Tr({ children, className = "", highlight = false }: { children: ReactNode; className?: string; highlight?: boolean }) {
+  return (
+    <tr className={cn("border-t border-line-soft transition-colors hover:bg-raised", highlight && "bg-warn/5", className)}>{children}</tr>
+  );
+}
+
+/** Two stacked lines: a primary value and a muted secondary line. */
+export function TwoLine({ primary, secondary, mono = false }: { primary: ReactNode; secondary?: ReactNode; mono?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col leading-snug">
+      <span className={cn("text-ink", mono && "font-mono text-[13px]")}>{primary}</span>
+      {secondary ? <span className="text-xs text-ink-subtle">{secondary}</span> : null}
+    </div>
+  );
 }

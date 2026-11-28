@@ -20,9 +20,9 @@ export function RequirePermission({
 
 export function NoAccess() {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-      <p className="text-sm font-medium text-slate-900">You do not have access to this page.</p>
-      <p className="mt-1 text-sm text-slate-500">Ask a super admin to grant the required role.</p>
+    <div className="rounded-xl border border-line bg-surface p-8 text-center">
+      <p className="text-sm font-medium text-ink">You do not have access to this page.</p>
+      <p className="mt-1 text-sm text-ink-subtle">Ask a super admin to grant the required role.</p>
     </div>
   );
 }

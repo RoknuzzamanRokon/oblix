@@ -109,27 +109,27 @@ export function ConnectionList({ clientId }: { clientId?: number }) {
             }
           >
             {data.items.map((p) => (
-              <tr key={p.id} className="hover:bg-slate-50">
+              <tr key={p.id} className="hover:bg-raised">
                 <Td>
-                  <Link href={`/connections/${p.id}`} className="font-mono text-sm font-medium text-ink-900 hover:underline">
+                  <Link href={`/connections/${p.id}`} className="font-mono text-sm font-medium text-ink hover:underline">
                     {p.profile_code}
                   </Link>
                   {p.is_default ? (
-                    <span className="ml-2 rounded bg-core-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-core-600">default</span>
+                    <span className="ml-2 rounded bg-accent-tint px-1.5 py-0.5 text-[10px] font-medium uppercase text-accent-text">default</span>
                   ) : null}
-                  <p className="text-xs text-slate-500">{p.profile_name}</p>
+                  <p className="text-xs text-ink-subtle">{p.profile_name}</p>
                 </Td>
                 <Td className="font-mono text-xs">{p.client_code}</Td>
                 <Td className="font-mono text-xs">{p.supplier_slug}</Td>
                 <Td>
-                  <span className={`text-xs font-medium ${p.environment === "production" ? "text-rose-700" : "text-slate-600"}`}>
+                  <span className={`text-xs font-medium ${p.environment === "production" ? "text-err-text" : "text-ink-soft"}`}>
                     {p.environment}
                   </span>
                 </Td>
                 <Td>
                   <Status value={p.status} />
                 </Td>
-                <Td className="text-right tabular-nums text-slate-500">{p.priority}</Td>
+                <Td className="text-right tabular-nums text-ink-subtle">{p.priority}</Td>
               </tr>
             ))}
           </Table>

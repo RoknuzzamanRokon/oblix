@@ -16,13 +16,13 @@ export function ReadinessCard({ profileId, version }: { profileId: number; versi
         <div className="space-y-3 text-sm">
           <StatusPill tone={data.ready ? "ok" : "warn"}>{data.ready ? "Ready to use" : "Needs attention"}</StatusPill>
           {data.problems.length > 0 ? (
-            <ul className="list-disc space-y-1 pl-5 text-slate-600">
+            <ul className="list-disc space-y-1 pl-5 text-ink-soft">
               {data.problems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
           ) : null}
-          <dl className="space-y-1 text-xs text-slate-500">
+          <dl className="space-y-1 text-xs text-ink-subtle">
             <div className="flex justify-between">
               <dt>Auth type</dt>
               <dd className="font-mono">{data.auth_type ?? "—"}</dd>

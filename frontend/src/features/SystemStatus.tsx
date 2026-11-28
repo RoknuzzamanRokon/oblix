@@ -34,21 +34,21 @@ export function SystemStatus() {
 
   return (
     <Card title="System status">
-      {state.kind === "loading" && <p className="text-sm text-slate-500">Checking backend…</p>}
+      {state.kind === "loading" && <p className="text-sm text-ink-subtle">Checking backend…</p>}
       {state.kind === "error" && (
         <div className="flex items-center gap-3">
           <StatusPill tone="error">API offline</StatusPill>
-          <p className="text-sm text-slate-500">{state.message}</p>
+          <p className="text-sm text-ink-subtle">{state.message}</p>
         </div>
       )}
       {state.kind === "ok" && (
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-slate-500">API</dt>
+            <dt className="text-ink-subtle">API</dt>
             <dd className="mt-1"><StatusPill tone="ok">{state.health.status}</StatusPill></dd>
           </div>
           <div>
-            <dt className="text-slate-500">Database</dt>
+            <dt className="text-ink-subtle">Database</dt>
             <dd className="mt-1">
               <StatusPill tone={state.ready?.database === "ok" ? "ok" : "error"}>
                 {state.ready?.database ?? "unknown"}
@@ -56,11 +56,11 @@ export function SystemStatus() {
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Environment</dt>
+            <dt className="text-ink-subtle">Environment</dt>
             <dd className="mt-1 font-medium">{state.health.environment}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Version</dt>
+            <dt className="text-ink-subtle">Version</dt>
             <dd className="mt-1 font-mono">{state.health.version}</dd>
           </div>
         </dl>

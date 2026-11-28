@@ -89,23 +89,23 @@ function EndpointsEditor({ view, onChanged }: { view: EndpointsView; onChanged: 
           {view.endpoints.map((e) => (
             <tr key={e.endpoint_key}>
               <Td className="font-mono text-xs">{e.endpoint_key}</Td>
-              <Td className="max-w-md truncate font-mono text-xs text-slate-600" >
+              <Td className="max-w-md truncate font-mono text-xs text-ink-soft" >
                 <span title={e.url}>{e.url}</span>
               </Td>
               <Td className="font-mono text-xs">{e.http_method}</Td>
-              <Td className="text-xs text-slate-500">{e.source}</Td>
+              <Td className="text-xs text-ink-subtle">{e.source}</Td>
             </tr>
           ))}
         </Table>
       ) : null}
 
       <div>
-        <p className="mb-2 text-xs font-medium text-slate-600">Overrides</p>
-        <p className="mb-3 text-xs text-slate-500">
+        <p className="mb-2 text-xs font-medium text-ink-soft">Overrides</p>
+        <p className="mb-3 text-xs text-ink-subtle">
           Leave a field empty to use the profile base URL or the adapter&apos;s default path / method.
         </p>
         <div className="space-y-2">
-          {rows.length === 0 ? <p className="text-sm text-slate-500">No overrides — adapter defaults are used.</p> : null}
+          {rows.length === 0 ? <p className="text-sm text-ink-subtle">No overrides — adapter defaults are used.</p> : null}
           {rows.map((r, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr_6rem_auto]">
               <input aria-label="Operation" className={`${inputClass} font-mono`} placeholder="availability" value={r.endpoint_key} disabled={!editable} onChange={(e) => update(i, { endpoint_key: e.target.value })} />

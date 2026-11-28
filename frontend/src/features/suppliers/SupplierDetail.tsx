@@ -27,7 +27,7 @@ export function SupplierDetail({ id }: { id: string }) {
         title={supplier.supplier_name}
         description={`Supplier ${supplier.supplier_code} · slug ${supplier.slug}`}
         actions={
-          <Link href="/suppliers" className="text-sm text-slate-500 hover:text-slate-800">
+          <Link href="/suppliers" className="text-sm text-ink-subtle hover:text-ink">
             ← All suppliers
           </Link>
         }
@@ -88,7 +88,7 @@ function SupplierInfoForm({ supplier, onSaved }: { supplier: Detail; onSaved: (s
             <option value="disabled">Disabled</option>
           </Select>
         </Field>
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-ink-subtle">
           <span>
             Current: <Status value={supplier.status} />
           </span>
@@ -137,15 +137,15 @@ function CapabilitiesEditor({ supplier, onSaved }: { supplier: Detail; onSaved: 
 
   return (
     <Card title="Capabilities">
-      <p className="mb-3 text-xs text-slate-500">Operations this integration supports. Unsupported operations are rejected before any supplier call.</p>
-      <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
+      <p className="mb-3 text-xs text-ink-subtle">Operations this integration supports. Unsupported operations are rejected before any supplier call.</p>
+      <ul className="divide-y divide-line-soft rounded-md border border-line">
         {SUPPLIER_OPERATIONS.map((op) => (
           <li key={op} className="flex items-center justify-between px-3 py-2 text-sm">
             <span className="font-mono">{op}</span>
-            <label className="flex items-center gap-2 text-slate-600">
+            <label className="flex items-center gap-2 text-ink-soft">
               <input
                 type="checkbox"
-                className="size-4 accent-core-600"
+                className="size-4 accent-[#5e6ad2]"
                 disabled={!editable}
                 checked={enabled[op] === true}
                 onChange={(e) => setEnabled((prev) => ({ ...prev, [op]: e.target.checked }))}
@@ -199,12 +199,12 @@ function AllowedHostsEditor({ supplier, onSaved }: { supplier: Detail; onSaved: 
 
   return (
     <Card title="Allowed hosts">
-      <p className="mb-3 text-xs text-slate-500">
+      <p className="mb-3 text-xs text-ink-subtle">
         Connection base URLs for this supplier must use one of these host names (SSRF protection). Use{" "}
         <code className="font-mono">*.example.com</code> for sub-domains. No scheme, port or path.
       </p>
       <div className="space-y-2">
-        {rows.length === 0 ? <p className="text-sm text-slate-500">No hosts yet — connections cannot be configured until one is added.</p> : null}
+        {rows.length === 0 ? <p className="text-sm text-ink-subtle">No hosts yet — connections cannot be configured until one is added.</p> : null}
         {rows.map((row, index) => (
           <div key={index} className="flex gap-2">
             <input

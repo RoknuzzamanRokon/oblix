@@ -65,8 +65,8 @@ export function TokenList({ clientId }: { clientId?: number }) {
             <option value="production">Production</option>
           </Select>
         )}
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input type="checkbox" className="size-4 accent-core-600" checked={activeOnly} onChange={(e) => { setActiveOnly(e.target.checked); setPage(1); }} />
+        <label className="flex items-center gap-2 text-sm text-ink-soft">
+          <input type="checkbox" className="size-4 accent-[#5e6ad2]" checked={activeOnly} onChange={(e) => { setActiveOnly(e.target.checked); setPage(1); }} />
           Active only
         </label>
         <div className="flex-1" />
@@ -95,8 +95,8 @@ export function TokenList({ clientId }: { clientId?: number }) {
             {data.items.map((t) => (
               <tr key={t.id}>
                 <Td>
-                  <p className="font-medium text-slate-800">{t.token_name}</p>
-                  <p className="font-mono text-xs text-slate-500">{t.display_prefix}_…</p>
+                  <p className="font-medium text-ink">{t.token_name}</p>
+                  <p className="font-mono text-xs text-ink-subtle">{t.display_prefix}_…</p>
                 </Td>
                 {clientId ? null : (
                   <Td>
@@ -106,19 +106,19 @@ export function TokenList({ clientId }: { clientId?: number }) {
                   </Td>
                 )}
                 <Td className="text-xs">{t.environment}</Td>
-                <Td className="max-w-48 text-[11px] font-mono text-slate-500">{t.scopes.join(" ")}</Td>
+                <Td className="max-w-48 text-[11px] font-mono text-ink-subtle">{t.scopes.join(" ")}</Td>
                 <Td>
                   <Status value={t.status} />
                 </Td>
-                <Td className="text-xs text-slate-500">{formatDateTime(t.last_used_at)}</Td>
-                <Td className="text-xs text-slate-500">{t.expires_at ? formatDateTime(t.expires_at) : "never"}</Td>
+                <Td className="text-xs text-ink-subtle">{formatDateTime(t.last_used_at)}</Td>
+                <Td className="text-xs text-ink-subtle">{t.expires_at ? formatDateTime(t.expires_at) : "never"}</Td>
                 <Td className="whitespace-nowrap text-right">
                   {editable && t.status !== "revoked" ? (
                     <>
                       <Button variant="ghost" onClick={() => void rotate(t)}>
                         Rotate
                       </Button>
-                      <Button variant="ghost" className="text-rose-600" onClick={() => void revoke(t)}>
+                      <Button variant="ghost" className="text-err-text" onClick={() => void revoke(t)}>
                         Revoke
                       </Button>
                     </>

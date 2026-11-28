@@ -40,16 +40,16 @@ export function TestsCard({ profileId }: { profileId: number }) {
         </Button>
       ) : null}
       <ErrorBanner message={error} />
-      {data && data.items.length === 0 ? <p className="text-sm text-slate-500">No tests yet.</p> : null}
+      {data && data.items.length === 0 ? <p className="text-sm text-ink-subtle">No tests yet.</p> : null}
       <ul className="space-y-3">
         {data?.items.map((t) => (
-          <li key={t.id} className="rounded-md border border-slate-200 p-3 text-sm">
+          <li key={t.id} className="rounded-md border border-line p-3 text-sm">
             <div className="flex items-center justify-between">
               <Status value={t.status} />
-              <span className="text-xs text-slate-500">{t.latency_ms ?? "—"} ms</span>
+              <span className="text-xs text-ink-subtle">{t.latency_ms ?? "—"} ms</span>
             </div>
-            {t.safe_message ? <p className="mt-2 text-xs text-slate-600">{t.safe_message}</p> : null}
-            <p className="mt-1 text-[11px] text-slate-400">
+            {t.safe_message ? <p className="mt-2 text-xs text-ink-soft">{t.safe_message}</p> : null}
+            <p className="mt-1 text-[11px] text-ink-faint">
               {formatDateTime(t.tested_at)}
               {t.error_code ? ` · ${t.error_code}` : ""}
             </p>

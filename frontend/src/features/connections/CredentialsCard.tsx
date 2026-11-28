@@ -66,7 +66,7 @@ export function CredentialsCard({ profileId, version, onChanged }: { profileId: 
 
   return (
     <Card title="Credentials">
-      <p className="mb-3 text-xs text-slate-500">
+      <p className="mb-3 text-xs text-ink-subtle">
         Values are encrypted with AES-256-GCM and are never shown again. To change a value, save it again.
       </p>
       <ErrorBanner message={error} />
@@ -75,7 +75,7 @@ export function CredentialsCard({ profileId, version, onChanged }: { profileId: 
       ) : (
         <>
           {data.missing_keys.length > 0 ? (
-            <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p className="mb-3 rounded-md border border-warn/25 bg-warn/10 px-3 py-2 text-sm text-warn">
               Missing required: <span className="font-mono">{data.missing_keys.join(", ")}</span>
             </p>
           ) : null}
@@ -95,13 +95,13 @@ export function CredentialsCard({ profileId, version, onChanged }: { profileId: 
                 <tr key={c.credential_key}>
                   <Td className="font-mono text-xs">
                     {c.credential_key}
-                    {data.required_keys.includes(c.credential_key) ? <span className="ml-1 text-core-600">*</span> : null}
+                    {data.required_keys.includes(c.credential_key) ? <span className="ml-1 text-accent-text">*</span> : null}
                   </Td>
-                  <Td className="text-xs text-slate-500">{c.credential_type}</Td>
-                  <Td className="font-mono text-slate-400">{c.masked_value}</Td>
-                  <Td className="text-xs text-slate-500">
+                  <Td className="text-xs text-ink-subtle">{c.credential_type}</Td>
+                  <Td className="font-mono text-ink-faint">{c.masked_value}</Td>
+                  <Td className="text-xs text-ink-subtle">
                     {formatDateTime(c.updated_at)}
-                    <span className="ml-1 text-slate-400">({c.encryption_key_version})</span>
+                    <span className="ml-1 text-ink-faint">({c.encryption_key_version})</span>
                   </Td>
                   <Td className="text-right">
                     {editable ? (
@@ -114,13 +114,13 @@ export function CredentialsCard({ profileId, version, onChanged }: { profileId: 
               ))}
             </Table>
           ) : (
-            <p className="text-sm text-slate-500">No credentials stored yet.</p>
+            <p className="text-sm text-ink-subtle">No credentials stored yet.</p>
           )}
         </>
       )}
 
       {editable ? (
-        <form onSubmit={save} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_1fr_10rem_auto] sm:items-end" autoComplete="off">
+        <form onSubmit={save} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_1fr_10rem_auto] sm:items-end" autoComplete="off">
           <Field label="Key" htmlFor="cred_key">
             <TextInput
               id="cred_key"

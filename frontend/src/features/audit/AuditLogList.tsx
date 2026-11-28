@@ -63,22 +63,22 @@ export function AuditLogList() {
           >
             {data.items.map((a) => (
               <Fragment key={a.id}>
-                <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                  <Td className="whitespace-nowrap text-xs text-slate-500">{formatDateTime(a.created_at)}</Td>
+                <tr className="cursor-pointer hover:bg-raised" onClick={() => setOpen(open === a.id ? null : a.id)}>
+                  <Td className="whitespace-nowrap text-xs text-ink-subtle">{formatDateTime(a.created_at)}</Td>
                   <Td className="text-xs">
                     {a.actor_label ?? a.actor_type}
-                    <span className="ml-1 text-slate-400">({a.actor_type})</span>
+                    <span className="ml-1 text-ink-faint">({a.actor_type})</span>
                   </Td>
                   <Td className="font-mono text-xs">{a.action}</Td>
-                  <Td className="font-mono text-xs text-slate-500">
+                  <Td className="font-mono text-xs text-ink-subtle">
                     {a.resource_type ? `${a.resource_type}#${a.resource_id}` : "—"}
                   </Td>
-                  <Td className="font-mono text-xs text-slate-500">{a.ip_address ?? "—"}</Td>
+                  <Td className="font-mono text-xs text-ink-subtle">{a.ip_address ?? "—"}</Td>
                 </tr>
                 {open === a.id ? (
-                  <tr className="bg-slate-50">
+                  <tr className="bg-raised">
                     <td colSpan={5} className="px-4 py-3">
-                      <pre className="overflow-x-auto rounded bg-white p-3 font-mono text-xs text-slate-700 ring-1 ring-slate-200">
+                      <pre className="overflow-x-auto rounded bg-surface p-3 font-mono text-xs text-ink-muted ring-1 ring-line">
                         {JSON.stringify({ metadata: a.safe_metadata, client_id: a.client_id, request_id: a.request_id }, null, 2)}
                       </pre>
                     </td>

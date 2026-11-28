@@ -30,7 +30,7 @@ export function ClientDetail({ id }: { id: string }) {
         title={client.client_name}
         description={`Client ${client.client_code}`}
         actions={
-          <Link href="/clients" className="text-sm text-slate-500 hover:text-slate-800">
+          <Link href="/clients" className="text-sm text-ink-subtle hover:text-ink">
             ← All clients
           </Link>
         }
@@ -42,33 +42,33 @@ export function ClientDetail({ id }: { id: string }) {
         <Card title="Summary">
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between">
-              <dt className="text-slate-500">Code</dt>
+              <dt className="text-ink-subtle">Code</dt>
               <dd className="font-mono">{client.client_code}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">Status</dt>
+              <dt className="text-ink-subtle">Status</dt>
               <dd>
                 <Status value={client.status} />
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">Created</dt>
+              <dt className="text-ink-subtle">Created</dt>
               <dd>{formatDateTime(client.created_at)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">Updated</dt>
+              <dt className="text-ink-subtle">Updated</dt>
               <dd>{formatDateTime(client.updated_at)}</dd>
             </div>
           </dl>
         </Card>
       </div>
       <section className="mt-8">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">Connections</h2>
+        <h2 className="mb-3 text-base font-semibold text-ink">Connections</h2>
         <ConnectionList clientId={client.id} />
       </section>
       {can("tokens.read") ? (
         <section className="mt-8">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">API tokens</h2>
+          <h2 className="mb-3 text-base font-semibold text-ink">API tokens</h2>
           <TokenList clientId={client.id} />
         </section>
       ) : null}
