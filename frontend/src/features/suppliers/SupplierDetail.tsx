@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Power } from "lucide-react";
+import { Pencil, Plus, Power } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
@@ -91,7 +91,7 @@ export function SupplierDetail({ id }: { id: string }) {
             <CapabilitiesCard key={`cap-${supplier.updated_at}`} supplier={supplier} adapter={adapter} onSaved={setData} />
             <HostsCard key={`hosts-${supplier.updated_at}`} supplier={supplier} onSaved={setData} />
             <ContractCard adapter={adapter} loading={!adapters.data} slug={supplier.slug} />
-            <DetailsCard key={`info-${supplier.updated_at}`} supplier={supplier} onSaved={setData} />
+            <DetailsCard supplier={supplier} onSaved={setData} />
           </>
         }
         side={
@@ -183,18 +183,39 @@ function HostsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Detai
   const [rows, setRows] = useState<AllowedHost[]>(supplier.allowed_hosts);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const update = (index: number, patch: Partial<AllowedHost>) => setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  function startEditing() {
+    setRows(supplier.allowed_hosts);
+    setError(null);
+    setSaved(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setRows(supplier.allowed_hosts);
+    setError(null);
+    setEditing(false);
+  }
 
   async function save() {
     setBusy(true);
     setError(null);
     try {
       const body = rows.filter((r) => r.host.trim()).map((r) => ({ host: r.host.trim(), note: r.note || null }));
-      onSaved(await apiFetch<Detail>(`/api/v1/admin/suppliers/${supplier.id}/allowed-hosts`, { method: "PUT", json: body }));
+      // Saving hosts does not change the supplier's updated_at, so this card is not
+      // remounted afterwards: leave edit mode here.
+      const next = await apiFetch<Detail>(`/api/v1/admin/suppliers/${supplier.id}/allowed-hosts`, { method: "PUT", json: body });
+      onSaved(next);
+      setRows(next.allowed_hosts);
+      setEditing(false);
+      setSaved("Hosts saved.");
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
       setBusy(false);
     }
   }
@@ -206,12 +227,17 @@ function HostsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Detai
       meta="Base URLs must use one of these hosts. Everything else is blocked."
       action={
         editable && !editing ? (
-          <Button size="sm" onClick={() => setEditing(true)}>
+          <Button size="sm" icon={Pencil} onClick={startEditing}>
             Edit
           </Button>
         ) : null
       }
     >
+      {!editing && saved ? (
+        <div className="px-5 pb-3">
+          <SuccessBanner message={saved} />
+        </div>
+      ) : null}
       {!editing ? (
         supplier.allowed_hosts.length === 0 ? (
           <p className="px-5 pb-5 text-sm text-warn">No hosts yet. Connections to this supplier cannot get a base URL until one is added.</p>
@@ -259,13 +285,7 @@ function HostsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Detai
               Add host
             </Button>
             <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setRows(supplier.allowed_hosts);
-                  setEditing(false);
-                }}
-              >
+              <Button variant="ghost" onClick={cancel} disabled={busy}>
                 Cancel
               </Button>
               <Button variant="primary" onClick={() => void save()} disabled={busy}>
@@ -400,17 +420,34 @@ function UsageCard({ supplierId }: { supplierId: number }) {
 function DetailsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Detail) => void }) {
   const { can } = useAuth();
   const editable = can("suppliers.write");
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(supplier.supplier_name);
   const [description, setDescription] = useState(supplier.description ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
+  const dirty = editing && (name.trim() !== supplier.supplier_name || description !== (supplier.description ?? ""));
+
+  function startEditing() {
+    // Start from the current saved values, not from an earlier abandoned edit.
+    setName(supplier.supplier_name);
+    setDescription(supplier.description ?? "");
     setError(null);
     setSaved(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setError(null);
+    setEditing(false);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!dirty) return;
+    setBusy(true);
+    setError(null);
     try {
       onSaved(
         await apiFetch<Detail>(`/api/v1/admin/suppliers/${supplier.id}`, {
@@ -418,6 +455,7 @@ function DetailsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Det
           json: { supplier_name: name, description: description || null },
         }),
       );
+      setEditing(false);
       setSaved("Saved.");
     } catch (err) {
       setError(errorMessage(err));
@@ -437,12 +475,12 @@ function DetailsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Det
         </Field>
         <div className="sm:col-span-2">
           <Field label="Supplier name" htmlFor="s_name">
-            <TextInput id="s_name" value={name} disabled={!editable} onChange={(e) => setName(e.target.value)} required />
+            <TextInput id="s_name" value={editing ? name : supplier.supplier_name} disabled={!editing} onChange={(e) => setName(e.target.value)} required />
           </Field>
         </div>
         <div className="sm:col-span-2">
           <Field label="Description" htmlFor="s_description">
-            <TextArea id="s_description" value={description} disabled={!editable} onChange={(e) => setDescription(e.target.value)} />
+            <TextArea id="s_description" value={editing ? description : (supplier.description ?? "")} disabled={!editing} onChange={(e) => setDescription(e.target.value)} />
           </Field>
         </div>
         <div className="flex flex-col gap-2 empty:hidden sm:col-span-2">
@@ -450,10 +488,23 @@ function DetailsCard({ supplier, onSaved }: { supplier: Detail; onSaved: (s: Det
           <SuccessBanner message={saved} />
         </div>
         {editable ? (
-          <div className="flex justify-end border-t border-line-soft pt-4 sm:col-span-2">
-            <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-              {busy ? "Saving…" : "Save changes"}
-            </Button>
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4 sm:col-span-2">
+            {editing ? (
+              <>
+                <Button onClick={cancel} disabled={busy}>
+                  Cancel
+                </Button>
+                {dirty ? (
+                  <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+                    {busy ? "Saving…" : "Save changes"}
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <Button icon={Pencil} onClick={startEditing}>
+                Edit
+              </Button>
+            )}
           </div>
         ) : null}
       </form>
