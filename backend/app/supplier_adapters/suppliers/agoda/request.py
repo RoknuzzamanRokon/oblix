@@ -62,6 +62,22 @@ def check_api_response(response: httpx.Response) -> None:
     check_response(response)
 
 
+def check_api_answered(response: httpx.Response) -> None:
+    """For the connection test: the Lite API itself answered and took the credentials.
+    A 200, or a 400 carrying Agoda's errorMessage, both mean that. Anything else (a 404
+    from a wrong base URL, say) is a failure."""
+    status = response.status_code
+    if status in (401, 403, 429):
+        check_api_response(response)
+    if status == 200 or (status == 400 and _api_error_id(response)):
+        return
+    raise SupplierApiError(
+        "The Agoda availability API did not answer. Check the connection's base URL: "
+        "https://affiliateapi7643.agoda.com.",
+        supplier_status=status,
+    )
+
+
 async def send_api(
     connection: ResolvedConnection,
     http: SupplierHttp,

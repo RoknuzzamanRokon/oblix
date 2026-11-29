@@ -47,7 +47,10 @@ plain `http`; OBLIX uses `https`, which the feed host serves too.
 |---|---|---|---|---|
 | `availability` | Affiliate Lite API v4, property availability | `POST {base}/api/v4/property/availability` | the Agoda JSON body | `../operations/availability.py` |
 | `content` | Data feed 19 (full hotel information) | `GET https://affiliatefeed.agoda.com/datafeeds/feed/getfeed` | `{"mhotel_id": 12345}` | `../operations/content.py` |
-| connection test | Lite API, one night at one property | as availability | nothing | `../adapter.py` |
+| connection test | Lite API (one night at one property), then feed 19 for that property | as above | nothing | `../adapter.py` |
+
+The connection test checks both hosts because Agoda checks the credentials separately for
+each. A 404 from the availability call means the base URL is wrong.
 
 ### availability
 

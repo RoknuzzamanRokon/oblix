@@ -25,11 +25,11 @@ from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.registry import register
 from app.supplier_adapters.suppliers.agoda.auth import API_KEY, SITE_ID
 from app.supplier_adapters.suppliers.agoda.operations import availability, content
-from app.supplier_adapters.suppliers.agoda.request import check_api_response, send_api
+from app.supplier_adapters.suppliers.agoda.request import call_feed, check_api_answered, send_api
 
 # Agoda has no status call. The connection test asks for one night at one property a
-# month ahead: any answer other than 401/403 or a server error means the site ID and API
-# key were accepted, even if Agoda finds nothing to sell.
+# month ahead (a 200, or a 400 with Agoda's own error, means the credentials were taken)
+# and for that property's content feed.
 CONNECTION_TEST_PROPERTY = 1
 CONNECTION_TEST_WAIT_SECONDS = 5
 
@@ -83,10 +83,21 @@ class AgodaAdapter(SupplierAdapter):
         return await content.run(connection, payload, http)
 
     async def test_connection(self, connection: ResolvedConnection, http: SupplierHttp) -> str:
+        """Checks both APIs: they live on different hosts and Agoda checks the credentials
+        separately for each."""
         url = connection.endpoint(SupplierOperation.AVAILABILITY).url
         response = await send_api(connection, http, url, _connection_test_body(), idempotent=True)
-        if response.status_code >= 500:
-            raise SupplierApiError(supplier_status=response.status_code)
-        if response.status_code in (401, 403, 429):
-            check_api_response(response)
-        return "Agoda accepted the site ID and API key."
+        check_api_answered(response)
+        feed_url = connection.endpoint(SupplierOperation.CONTENT).url
+        try:
+            await call_feed(
+                connection,
+                http,
+                feed_url,
+                {"feed_id": content.HOTEL_FEED_ID, "mhotel_id": CONNECTION_TEST_PROPERTY},
+            )
+        except SupplierApiError as exc:
+            # The feed answered but has nothing for the sample hotel: credentials are fine.
+            if exc.supplier_status is None:
+                raise
+        return "Agoda accepted the site ID and API key for availability and the content feed."
