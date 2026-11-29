@@ -11,7 +11,10 @@ _REGISTRY: dict[str, type[SupplierAdapter]] = {}
 
 # Built-in adapter modules, loaded in every environment. Add one line per supplier, in the
 # same change that adds its adapter, once it has been checked against the supplier's docs.
-BUILTIN_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.hotelbeds.adapter",)
+BUILTIN_MODULES: tuple[str, ...] = (
+    "app.supplier_adapters.suppliers.hotelbeds.adapter",
+    "app.supplier_adapters.suppliers.agoda.adapter",
+)
 
 # Registered only outside production.
 DEVELOPMENT_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.mock.adapter",)

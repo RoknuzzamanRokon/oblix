@@ -42,6 +42,9 @@ class OperationSpec:
     default_path: str
     http_method: str = "POST"
     content_type: str = "application/json"
+    # For an operation served from another host than the connection's base URL (for
+    # example a separate content feed). Still has to be one of the allowed hosts.
+    default_base_url: str | None = None
 
 
 @dataclass(frozen=True)

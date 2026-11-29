@@ -18,6 +18,7 @@ class OperationSpecOut(BaseModel):
     default_path: str
     http_method: str
     content_type: str
+    default_base_url: str | None = None
 
 
 class AdapterOut(BaseModel):
@@ -53,6 +54,7 @@ class AdapterOut(BaseModel):
                     default_path=spec.default_path,
                     http_method=spec.http_method,
                     content_type=spec.content_type,
+                    default_base_url=spec.default_base_url,
                 )
                 for op, spec in c.operations.items()
             ],

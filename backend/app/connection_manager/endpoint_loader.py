@@ -65,7 +65,13 @@ def build_endpoints(
     for key in keys:
         override = by_key.get(key)
         spec = next((s for op, s in contract.operations.items() if op.value == key), None)
-        base = (override.base_url if override else None) or profile.base_url
+        # An override wins, then the adapter's own host for this operation, then the
+        # connection's base URL.
+        base = (
+            (override.base_url if override else None)
+            or (spec.default_base_url if spec else None)
+            or profile.base_url
+        )
         path = override.path if override and override.path is not None else None
         if path is None:
             path = spec.default_path if spec else ""

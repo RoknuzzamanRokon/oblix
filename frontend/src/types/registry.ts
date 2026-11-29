@@ -50,7 +50,7 @@ export type AdapterInfo = {
   default_auth_type: string;
   credentials: { key: string; credential_type: string; description: string }[];
   required_credentials_by_auth: Record<string, string[]>;
-  operations: { operation: string; default_path: string; http_method: string; content_type: string }[];
+  operations: { operation: string; default_path: string; http_method: string; content_type: string; default_base_url: string | null }[];
   auth_config_keys: string[];
   notes: string;
 };

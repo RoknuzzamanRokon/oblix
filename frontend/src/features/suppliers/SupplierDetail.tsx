@@ -368,7 +368,10 @@ function ContractCard({ adapter, loading, slug }: { adapter: AdapterInfo | null;
           <Tr key={o.operation}>
             <Td className="font-mono text-xs text-ink">{o.operation}</Td>
             <Td className="font-mono text-[11px] text-ink-subtle">{o.http_method}</Td>
-            <Td className="font-mono text-xs text-ink-soft">{o.default_path}</Td>
+            <Td className="font-mono text-xs text-ink-soft">
+              {o.default_base_url ? <span className="text-ink-subtle">{o.default_base_url}</span> : null}
+              {o.default_path}
+            </Td>
             <Td className="text-xs text-ink-subtle">{o.content_type}</Td>
           </Tr>
         ))}
