@@ -4,9 +4,8 @@ Everything OBLIX relies on about Hotelbeds, and where each fact came from. The c
 folder above follows this file. When a fact changes, update this file and the code in the
 same change.
 
-**Status:** checked against the Hotelbeds documentation on 2026-11-29. Not yet tried
-against the sandbox, and not yet listed in `BUILTIN_MODULES`, so the running app does not
-load it.
+**Status:** checked against the Hotelbeds documentation on 2026-11-29 and listed in
+`BUILTIN_MODULES`, so the app loads it. Not yet tried against the sandbox.
 
 Never save API keys or secrets here: they belong in the dashboard (connection >
 Credentials).
@@ -55,6 +54,9 @@ payment uses a separate host (`api-secure.test.hotelbeds.com`); OBLIX does not u
   Transfers have their own keys.
 - The signature depends on the clock: a wrong server clock gives 401 "Request signature
   verification failed".
+- IP whitelisting: the OBLIX server's outbound IP is whitelisted with Hotelbeds (team,
+  2026-11-29). Calls from any other machine, such as a developer laptop, come from a
+  different IP.
 
 ## Operation mapping
 
@@ -124,7 +126,6 @@ OBLIX never passes the Hotelbeds error body to the client; only the status code.
 ## Open questions
 
 - Live base URL: comes with the live (certified) keys.
-- Does Hotelbeds need the OBLIX server's outbound IP address whitelisted?
 - Is there a limit on hotel codes per hotel details request?
 
 ## Verification log

@@ -9,8 +9,9 @@ from app.supplier_adapters.base.contract import AdapterContract
 
 _REGISTRY: dict[str, type[SupplierAdapter]] = {}
 
-# Built-in adapter modules. Add one line per supplier.
-BUILTIN_MODULES: tuple[str, ...] = ()
+# Built-in adapter modules, loaded in every environment. Add one line per supplier, in the
+# same change that adds its adapter, once it has been checked against the supplier's docs.
+BUILTIN_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.hotelbeds.adapter",)
 
 # Registered only outside production.
 DEVELOPMENT_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.mock.adapter",)

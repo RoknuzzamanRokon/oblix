@@ -1,7 +1,7 @@
 """Hotelbeds (APItude) supplier adapter.
 
-Not listed in BUILTIN_MODULES yet, so the running app does not load it. It goes live
-once the code has been checked against the Hotelbeds sandbox (docs/README.md).
+Listed in BUILTIN_MODULES, so the app loads it in every environment. Facts it relies on:
+docs/README.md.
 
     adapter.py      contract and routing (this file)
     auth.py         Api-key / X-Signature headers
