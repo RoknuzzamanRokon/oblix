@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -94,7 +95,8 @@ export function CreateTokenModal({
           </Field>
         </div>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-xs font-medium text-ink-soft">Scopes</legend>
+          <legend className="mb-1 text-xs font-medium text-ink-soft">Scopes</legend>
+          <p className="mb-1 text-xs text-ink-subtle">Click to select. The token can call only the operations ticked here, and they cannot be changed later.</p>
           <div className="flex flex-wrap gap-1.5">
             {CLIENT_SCOPES.map((s) => {
               const on = scopes.includes(s.value);
@@ -104,12 +106,20 @@ export function CreateTokenModal({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle(s.value)}
-                  className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                  className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                     on ? "border-accent bg-accent-tint text-ink" : "border-line-field bg-raised text-ink-subtle hover:text-ink-muted"
                   }`}
                 >
-                  <span className="text-[13px]">{s.label}</span>
-                  <span className="font-mono text-[10px] text-ink-faint">{s.value}</span>
+                  <span
+                    aria-hidden
+                    className={`mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded border ${on ? "border-accent bg-accent text-white" : "border-line-strong"}`}
+                  >
+                    {on ? <Check size={10} strokeWidth={3} /> : null}
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-[13px]">{s.label}</span>
+                    <span className="font-mono text-[10px] text-ink-faint">{s.value}</span>
+                  </span>
                 </button>
               );
             })}
