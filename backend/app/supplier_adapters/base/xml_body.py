@@ -1,4 +1,4 @@
-"""XML supplier responses as JSON-ready dicts.
+"""XML supplier bodies as JSON-ready dicts, and back.
 
 OBLIX answers clients in JSON only, so an adapter for an XML supplier converts the body
 with `parse_xml_body`. The result has the same shape as `xmltodict.parse` with its
@@ -9,18 +9,80 @@ defaults, so code written against xmltodict reads it unchanged:
 - text of an element that also has attributes or children is under "#text";
 - whitespace around text is stripped and an empty element is None.
 
+`dict_to_xml` goes the other way (like `xmltodict.unparse`), so a client can send an XML
+supplier's request as JSON in that same shape.
+
 DTDs are refused, so entity expansion and external entities cannot be used against
 OBLIX by a supplier (or anyone in between).
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any, NoReturn
 from xml.parsers import expat
+from xml.sax.saxutils import escape, quoteattr
 
 import httpx
 
+from app.core.errors import ErrorCode, OblixError
 from app.supplier_adapters.base.exceptions import SupplierApiError
+
+_XML_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9._-]*")
+
+
+def _invalid(message: str) -> OblixError:
+    return OblixError(ErrorCode.VALIDATION_ERROR, message)
+
+
+def _name(name: str) -> str:
+    if not _XML_NAME.fullmatch(name):
+        raise _invalid(f"'{name}' is not a valid XML element or attribute name.")
+    return name
+
+
+def _text(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str | int | float):
+        return str(value)
+    raise _invalid("XML values must be strings, numbers, booleans, objects or lists.")
+
+
+def _element(name: str, value: Any, out: list[str]) -> None:
+    tag = _name(name)
+    if isinstance(value, list):
+        for item in value:
+            _element(name, item, out)
+        return
+    if value is None:
+        out.append(f"<{tag}/>")
+        return
+    if not isinstance(value, dict):
+        out.append(f"<{tag}>{escape(_text(value))}</{tag}>")
+        return
+    attrs = "".join(
+        f" {_name(key[1:])}={quoteattr(_text(item))}"
+        for key, item in value.items()
+        if key.startswith("@")
+    )
+    out.append(f"<{tag}{attrs}>")
+    if "#text" in value:
+        out.append(escape(_text(value["#text"])))
+    for key, item in value.items():
+        if not key.startswith(("@", "#")):
+            _element(key, item, out)
+    out.append(f"</{tag}>")
+
+
+def dict_to_xml(data: dict[str, Any]) -> str:
+    """XML text (no declaration) for a dict in xmltodict's shape. Names are checked and
+    every value is escaped, so client input cannot change the document's structure.
+    Raises a VALIDATION_ERROR OblixError for anything that cannot be XML."""
+    out: list[str] = []
+    for name, value in data.items():
+        _element(name, value, out)
+    return "".join(out)
 
 
 class _ForbiddenDtdError(Exception):
