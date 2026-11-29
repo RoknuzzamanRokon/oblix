@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, KeyRound, Plus } from "lucide-react";
+import { Activity, KeyRound, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Card } from "@/components/Card";
@@ -94,7 +94,7 @@ export function ClientDetail({ id }: { id: string }) {
           <>
             <ClientConnections clientId={client.id} />
             {can("tokens.read") ? <ClientTokens clientId={client.id} version={tokenVersion} /> : null}
-            <DetailsCard key={client.updated_at} client={client} onSaved={setData} />
+            <DetailsCard client={client} onSaved={setData} />
           </>
         }
         side={
@@ -244,9 +244,11 @@ function SummaryCard({ client }: { client: Client }) {
   );
 }
 
+/** Read-only until "Edit"; "Save changes" appears only once something differs. */
 function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client) => void }) {
   const { can } = useAuth();
   const editable = can("clients.write");
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(client.client_name);
   const [description, setDescription] = useState(client.description ?? "");
   const [status, setStatus] = useState<ClientStatus>(client.status);
@@ -254,12 +256,29 @@ function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client)
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const dirty = editing && (name.trim() !== client.client_name || description !== (client.description ?? "") || status !== client.status);
+
+  function startEditing() {
+    // Start from the current saved values, not from an earlier abandoned edit.
+    setName(client.client_name);
+    setDescription(client.description ?? "");
+    setStatus(client.status);
+    setError(null);
+    setSaved(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setError(null);
+    setEditing(false);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!dirty) return;
     if (status !== client.status && status !== "active" && !window.confirm(`Set ${client.client_code} to ${status}? All its tokens stop working immediately.`)) return;
     setBusy(true);
     setError(null);
-    setSaved(null);
     try {
       onSaved(
         await apiFetch<Client>(`/api/v1/admin/clients/${client.id}`, {
@@ -267,6 +286,7 @@ function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client)
           json: { client_name: name, description: description || null, status },
         }),
       );
+      setEditing(false);
       setSaved("Saved.");
     } catch (err) {
       setError(errorMessage(err));
@@ -282,7 +302,7 @@ function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client)
           <TextInput id="code" className="font-mono" value={client.client_code} disabled readOnly />
         </Field>
         <Field label="Status" htmlFor="status" hint="Suspended or disabled clients cannot call OBLIX.">
-          <Select id="status" value={status} disabled={!editable} onChange={(e) => setStatus(e.target.value as ClientStatus)}>
+          <Select id="status" value={editing ? status : client.status} disabled={!editing} onChange={(e) => setStatus(e.target.value as ClientStatus)}>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
             <option value="disabled">Disabled</option>
@@ -290,12 +310,12 @@ function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client)
         </Field>
         <div className="sm:col-span-2">
           <Field label="Client name" htmlFor="name">
-            <TextInput id="name" value={name} disabled={!editable} onChange={(e) => setName(e.target.value)} required />
+            <TextInput id="name" value={editing ? name : client.client_name} disabled={!editing} onChange={(e) => setName(e.target.value)} required />
           </Field>
         </div>
         <div className="sm:col-span-2">
           <Field label="Description" htmlFor="description">
-            <TextArea id="description" value={description} disabled={!editable} onChange={(e) => setDescription(e.target.value)} />
+            <TextArea id="description" value={editing ? description : (client.description ?? "")} disabled={!editing} onChange={(e) => setDescription(e.target.value)} />
           </Field>
         </div>
         <div className="flex flex-col gap-2 empty:hidden sm:col-span-2">
@@ -303,10 +323,23 @@ function DetailsCard({ client, onSaved }: { client: Client; onSaved: (c: Client)
           <SuccessBanner message={saved} />
         </div>
         {editable ? (
-          <div className="flex justify-end border-t border-line-soft pt-4 sm:col-span-2">
-            <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-              {busy ? "Saving…" : "Save changes"}
-            </Button>
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4 sm:col-span-2">
+            {editing ? (
+              <>
+                <Button onClick={cancel} disabled={busy}>
+                  Cancel
+                </Button>
+                {dirty ? (
+                  <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+                    {busy ? "Saving…" : "Save changes"}
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <Button icon={Pencil} onClick={startEditing}>
+                Edit
+              </Button>
+            )}
           </div>
         ) : null}
       </form>
