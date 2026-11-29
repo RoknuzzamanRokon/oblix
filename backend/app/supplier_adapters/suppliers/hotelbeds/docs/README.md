@@ -121,7 +121,10 @@ Better quotas come after certification (dashboard profile progression).
 | 500 | `SYSTEM_ERROR` / `PRODUCT_ERROR` / `CONFIGURATION_ERROR` | supplier error, status 500 |
 | 503, 504 | overload or timeout | retried for availability and content when the connection allows retries |
 
-OBLIX never passes the Hotelbeds error body to the client; only the status code.
+OBLIX never passes the Hotelbeds error body to the client; only the status code. For 401
+and 403 it matches Hotelbeds' fixed texts ("Request signature verification failed",
+"Authorization field missing", "Access to this API has been disallowed") and returns its
+own explanation of each (`../request.py`).
 
 ## Open questions
 

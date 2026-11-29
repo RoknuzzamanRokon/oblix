@@ -9,7 +9,7 @@ import httpx
 from app.core.errors import ErrorCode, OblixError
 from app.supplier_adapters.base.adapter import AdapterResult, check_response, parse_json_body
 from app.supplier_adapters.base.connection import EndpointConfig, ResolvedConnection
-from app.supplier_adapters.base.exceptions import SupplierApiError
+from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierAuthError
 from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.suppliers.hotelbeds.auth import signature_headers
 
@@ -17,6 +17,21 @@ _QUERY_METHODS = ("GET", "DELETE")
 _SCALARS = (str, int, float, bool)
 # Both are required by the Hotelbeds API reference.
 _FORMAT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "gzip"}
+
+# The fixed texts Hotelbeds returns with 401/403 (API reference), mapped to OBLIX's own
+# messages. Matched exactly; the supplier body itself is never passed on.
+_AUTH_ERRORS = {
+    "Request signature verification failed": (
+        "Hotelbeds rejected the signature. Check the API key and secret, the server clock, "
+        "and that the keys match the base URL: test keys work only on "
+        "https://api.test.hotelbeds.com."
+    ),
+    "Authorization field missing": "Hotelbeds did not receive the API key or the signature.",
+    "Access to this API has been disallowed": (
+        "This Hotelbeds API key may not use this API. Check the key's products and the IP "
+        "whitelist with Hotelbeds."
+    ),
+}
 
 
 def _query_params(payload: dict[str, Any]) -> dict[str, Any]:
@@ -43,11 +58,17 @@ def _error_text(response: httpx.Response) -> str | None:
 def _check(response: httpx.Response) -> None:
     """Hotelbeds answers 403 both for a key without access and for a used-up quota; only
     the first is an authentication problem."""
-    if response.status_code == 403 and _error_text(response) == "Quota exceeded":
-        raise SupplierApiError(
-            "The Hotelbeds quota for this API key is used up.", supplier_status=403
+    status = response.status_code
+    if status in (401, 403):
+        text = _error_text(response)
+        if status == 403 and text == "Quota exceeded":
+            raise SupplierApiError(
+                "The Hotelbeds quota for this API key is used up.", supplier_status=403
+            )
+        raise SupplierAuthError(
+            _AUTH_ERRORS.get(text or "", f"Hotelbeds rejected the credentials (HTTP {status}).")
         )
-    if response.status_code == 429:
+    if status == 429:
         raise SupplierApiError("Hotelbeds rate limit exceeded.", supplier_status=429)
     check_response(response)
 
