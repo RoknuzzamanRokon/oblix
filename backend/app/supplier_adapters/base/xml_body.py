@@ -10,7 +10,13 @@ defaults, so code written against xmltodict reads it unchanged:
 - whitespace around text is stripped and an empty element is None.
 
 `dict_to_xml` goes the other way (like `xmltodict.unparse`), so a client can send an XML
-supplier's request as JSON in that same shape.
+supplier's request as JSON in that same shape. One addition: xmltodict's shape keeps
+repeated elements together, so it cannot put another element between them (DOTW's
+`<a:condition/><operator/><a:condition/>`). A "#sequence" key holds a list of one-key
+objects, written as children in that order where the key stands:
+
+    {"c:condition": {"#sequence": [{"a:condition": {...}}, {"operator": "AND"},
+                                   {"a:condition": {...}}]}}
 
 Entity declarations and external entities are refused, so entity expansion and external
 entities cannot be used against OBLIX by a supplier (or anyone in between). A DOCTYPE on
@@ -30,7 +36,10 @@ import httpx
 from app.core.errors import ErrorCode, OblixError
 from app.supplier_adapters.base.exceptions import SupplierApiError
 
-_XML_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9._-]*")
+# A name, with at most one namespace prefix ("c:condition", "@xmlns:a" for DOTW's
+# filters). Still only letters, digits and ._- so a name cannot change the structure.
+_NCNAME = r"[A-Za-z_][A-Za-z0-9._-]*"
+_XML_NAME = re.compile(rf"{_NCNAME}(?::{_NCNAME})?")
 
 
 def _invalid(message: str) -> OblixError:
@@ -72,9 +81,27 @@ def _element(name: str, value: Any, out: list[str]) -> None:
     if "#text" in value:
         out.append(escape(_text(value["#text"])))
     for key, item in value.items():
-        if not key.startswith(("@", "#")):
+        if key == SEQUENCE:
+            _sequence(item, out)
+        elif not key.startswith(("@", "#")):
             _element(key, item, out)
     out.append(f"</{tag}>")
+
+
+SEQUENCE = "#sequence"
+
+
+def _sequence(items: Any, out: list[str]) -> None:
+    """Children in the order given: [{"a": ...}, {"b": ...}, {"a": ...}]."""
+    if not isinstance(items, list) or not all(
+        isinstance(item, dict) and len(item) == 1 for item in items
+    ):
+        raise _invalid(f'"{SEQUENCE}" must be a list of objects with one element each.')
+    for item in items:
+        ((name, value),) = item.items()
+        if name.startswith(("@", "#")):
+            raise _invalid(f'"{SEQUENCE}" holds elements, not "{name}".')
+        _element(name, value, out)
 
 
 def dict_to_xml(data: dict[str, Any]) -> str:
