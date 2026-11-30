@@ -118,6 +118,35 @@ key, or a body without the object is refused before any call.
 - One hotel per call. formatting_api counts an answer without `Result` as "no data
   found".
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_travelrobothotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/travelrobothotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"filter": {"Hotels": [{"HotelCode": "1234"}, {"HotelCode": "5678"}],
+       "CheckInDate": "15.01.2027", "CheckOutDate": "16.01.2027",
+       "NationalityCode": "IQ", "Rooms": [{"Paxes": [{"Count": 2, "PaxType": 0}]}]}}'
+```
+
+- Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.
+- At most 100 hotels per search.
+- 100 hotels answer about 10 MB, close to OBLIX's limit: when OBLIX answers "The
+  supplier response is too large.", send fewer hotels.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/travelrobothotel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"request": {"ProductCode": "1234"}}'
+```
+
 ## Errors
 
 Travelrobot answers HTTP 200 for its own errors: `{"HasError": true, "ErrorCode",
