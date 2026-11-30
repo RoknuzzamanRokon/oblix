@@ -110,6 +110,36 @@ apps should call `content` from a batch job, not for every search.
 
 Better quotas come after certification (dashboard profile progression).
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_hotelbeds_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/hotelbeds/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"stay": {"checkIn": "2027-06-15", "checkOut": "2027-06-16"},
+       "occupancies": [{"rooms": 1, "adults": 2, "children": 0}],
+       "hotels": {"hotel": [1067, 1070]}}'
+```
+
+- Up to 2,000 hotel codes per search.
+- A test key has 50 requests a day; every call counts.
+
+Content:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/hotelbeds/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hotelCodes": [1067, 1070], "language": "ENG"}'
+```
+
+- OBLIX sends it to Hotelbeds as a GET; `hotelCodes` goes into the path.
+- Hotelbeds asks that content is downloaded in batches and stored, not fetched for every search.
+
 ## Errors
 
 | Status | Meaning | OBLIX reports |

@@ -116,6 +116,34 @@ elements after the client's ones.
 - Answer: `{"respuesta": {"parametros": {"hotel": {...}}}}`, the same dict formatting_api's
   `fetch_restel_raw` returns.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_restel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/restel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"parametros": {"hotel": "123456#234567", "pais": "ES", "pais_cliente": "ES",
+                      "categoria": 0, "fechaentrada": "01/15/2027",
+                      "fechasalida": "01/16/2027", "numhab1": 1, "paxes1": "1-0",
+                      "edades1": null, "informacion_hotel": 0,
+                      "tarifas_reembolsables": 1, "gastos": 0}}'
+```
+
+- Dates are `MM/DD/YYYY`; `hotel` is codes joined with `#`, at most 1750 characters.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/restel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"parametros": {"codigo": "123456"}}'
+```
+
 ## Errors
 
 With accepted credentials, an answer starts with

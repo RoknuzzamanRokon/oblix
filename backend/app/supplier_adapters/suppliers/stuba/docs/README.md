@@ -126,6 +126,37 @@ null.
 - Answer: `{"data": {"hotelX": {"hotels": {"token", "count", "edges": [{"node":
   {"createdAt", "updatedAt", "hotelData"}}]}}}}`.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_stuba_master`. Searches take the Stuba hotel number, content the
+`<destination>#<number>` form (see Hotel codes).
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"criteriaSearch": {"checkIn": "2026-12-20", "checkOut": "2026-12-21",
+       "occupancies": [{"paxes": [{"age": 30}, {"age": 30}]}],
+       "hotels": ["354886612", "354886565"], "currency": "SGD", "markets": ["ES"],
+       "language": "en", "nationality": "SG"}}'
+```
+
+- Only the GraphQL variables; OBLIX sends the query.
+- 100 hotels per search; one search takes 10 to 12 s.
+
+Content:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"criteriaHotels": {"hotelCodes": ["1007605#354886612"]}}'
+```
+
+- Without `hotelCodes` every hotel of the access comes page by page: send the answer's `token` back as `token`.
+
 ## Errors
 
 | TravelgateX answer | OBLIX |

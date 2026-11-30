@@ -87,6 +87,33 @@ RateHawk adds a `debug` block to every answer: the request echoed back, the Rate
 ID and the caller's IP address (OBLIX's server). OBLIX removes it; everything else comes
 back unchanged.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_ratehawkhotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ratehawkhotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"checkin": "2027-01-15", "checkout": "2027-01-17", "residency": "AE",
+       "currency": "USD", "language": "en", "guests": [{"adults": 2}],
+       "timeout": 20, "ids": ["hotel_one", "hotel_two"]}'
+```
+
+- Up to 300 `ids`.
+- Keep `timeout` below the connection timeout; one search takes about 25 s.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ratehawkhotel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"id": "test_hotel", "language": "en"}'
+```
+
 ## Errors
 
 | RateHawk answer | OBLIX reports |

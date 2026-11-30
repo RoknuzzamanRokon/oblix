@@ -106,6 +106,32 @@ an unknown path answers `HttpRequestRouteNotFound`.
 - Answer: `{"header": {...}, "body": {"hotel": {"id", "name", "stars", "address",
   "rooms", "mediaFiles", ...}}}`.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_paximumhotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/paximumhotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Products": ["100021", "339163"], "roomCriteria": [{"adult": 2}],
+       "nationality": "BD", "checkIn": "2027-01-15", "night": 1, "currency": "USD"}'
+```
+
+- Up to 1000 hotels per search (about 3.7 MB); 2000 answer more than OBLIX accepts.
+- For only the cheapest offer of each hotel send `"getOnlyBestOffers": true`.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/paximumhotel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"product": "100021"}'
+```
+
 ## Errors
 
 Paximum answers HTTP 200 for its own errors: `{"header": {"success": false, "messages":

@@ -98,6 +98,34 @@ becomes, inside the CDATA:
 - Answer: GoGlobal's XML as JSON, `{"Root": {"Header": {...}, "Main": {...}}}`: the
   same dict formatting_api's `fetch_goglobal_raw` returns.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_goglobal_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/goglobal/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Main": {"@Currency": "USD", "SortOrder": 1, "Nationality": "ES",
+                "Hotels": {"HotelId": [12345, 67890]},
+                "ArrivalDate": "2027-01-15", "Nights": 2,
+                "Rooms": {"Room": {"@Adults": 2, "@RoomCount": 1, "@ChildCount": 0}}}}'
+```
+
+- Only `<Main>`, as JSON: `@name` keys are attributes. OBLIX builds the SOAP request.
+- Up to 500 `HotelId`, in at most about 150 cities.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/goglobal/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Main": {"InfoHotelId": 12345, "InfoLanguage": "en"}}'
+```
+
 ## Errors
 
 GoGlobal answers HTTP 200 and reports errors in `Main/Error`, as JSON

@@ -96,6 +96,36 @@ or a whole country, page by page:
   `AmenitiesRoom`, `Checkin`, `Checkout`, `Policies`, `Fees`, `Images`. About 5 KB a
   hotel, so a full page of 200 is about 1 MB.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_tourmindhotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/tourmindhotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"CheckIn": "2027-01-15", "CheckOut": "2027-01-17", "HotelCodes": [739867],
+       "Nationality": "AE",
+       "PaxRooms": [{"Adults": 2, "ChildrenAges": [], "RoomCount": 1}],
+       "Timeout": 6000}'
+```
+
+- Up to 200 `HotelCodes`. `Timeout` is in milliseconds.
+- The first answer often misses rates: ask again a few minutes later for the lowest price.
+
+Content:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/tourmindhotel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"HotelIds": [739867], "Lang": "en-US"}'
+```
+
+- A whole country, page by page: `{"CountryCode": "AE", "Lang": "en-US", "Pagination": {"PageIndex": 1, "PageSize": 200}}`.
+
 ## Errors
 
 Tourmind answers HTTP 200 and reports errors in the body:

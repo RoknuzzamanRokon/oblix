@@ -95,6 +95,35 @@ Defaults apply only when the client does not send that field.
 - Answer: `{"status": true, "hotel": {"hotelCode": .., ...}}`. formatting_api keeps
   `hotel` and treats an answer without it as no data.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_mgholiday_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/mgholiday/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Rooms": {"Room": [{"RoomNo": 1, "NoOfAdults": "1", "NoOfChild": "0"}]},
+       "Nationality": "BD", "Country": "SG", "City": "SG-SIN",
+       "CheckIn": "2027-01-15", "CheckOut": "2027-01-16",
+       "Hotels": {"Code": ["SG10000001", "SG10000002"]},
+       "Currency": "SGD", "AvailFlag": true}'
+```
+
+- One city per search: `Country`, `City` and hotel codes of that city.
+- 100 hotels answer about 10 MB, close to OBLIX's limit.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/mgholiday/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"HotelCode": "CA10000533"}'
+```
+
 ## Errors
 
 MG answers HTTP 200 also for errors: `{"status": false, "errorCode": "JRVXML...",

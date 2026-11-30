@@ -93,6 +93,37 @@ each. A 404 from the availability call means the base URL is wrong.
 - A hotel without content comes back with those sections empty (`null`); OBLIX returns
   it as it is. formatting_api treats that as "no data found".
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_agoda_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/agoda/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"waitTime": 20,
+       "criteria": {"propertyIds": [12345, 67890], "checkIn": "2027-01-15",
+                    "checkOut": "2027-01-17", "rooms": 1, "adults": 2, "children": 0,
+                    "language": "en-us", "currency": "USD"},
+       "features": {"extra": ["rateDetail", "content"]}}'
+```
+
+- Up to 100 `propertyIds`; with more than 30 Agoda answers only the cheapest room of each hotel.
+- Keep `waitTime` below the connection timeout.
+
+Content (one hotel per call):
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/agoda/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"mhotel_id": 12345}'
+```
+
+- Agoda answers XML; OBLIX returns it as JSON.
+
 ## Errors
 
 | Where | Agoda answer | OBLIX reports |

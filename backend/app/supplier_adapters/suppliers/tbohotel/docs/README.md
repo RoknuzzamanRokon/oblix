@@ -92,6 +92,36 @@ Defaults apply only when the client does not send that field.
 - Answer: `{"Status": {"Code": 200, ...}, "HotelDetails": [{...}]}`, the same dict
   formatting_api's `fetch_tbohotel_raw` returns.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_tbohotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/tbohotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"CheckIn": "2027-01-15", "CheckOut": "2027-01-16",
+       "HotelCodes": "1000000,1000001", "GuestNationality": "BD",
+       "PreferredCurrencyCode": "USD", "PaxRooms": [{"Adults": "2"}],
+       "Filters": {"Refundable": "all", "NoOfRooms": 0, "MealType": "All"}}'
+```
+
+- `HotelCodes` is one string, codes joined with `,`; TBO recommends 100 per search.
+- TBO answers only whitelisted IP addresses.
+
+Content:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/tbohotel/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"Hotelcodes": "1000000"}'
+```
+
+- Note the spelling `Hotelcodes`.
+
 ## Errors
 
 TBO answers HTTP 200 also for errors, with `{"Status": {"Code": .., "Description": ..}}`.

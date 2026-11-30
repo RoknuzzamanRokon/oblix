@@ -71,6 +71,27 @@ Credentials).
 - Answer: `hotels[]` with `index`, `minPrice` (`value`, `currency`), `boardBasis[]`
   (`code` RO / BB, `price`), `offers[]` (`rooms[]`, `packages[]`).
 
+## Calling OBLIX
+
+A client token with the Availability scope, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_ebookinghotel_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ebookinghotel/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"checkIn": "2027-01-15", "checkOut": "2027-01-17",
+       "occupancy": {"rooms": [{"adults": "2", "childrenAges": []}],
+                     "leaderNationality": 533},
+       "sellingChannel": "B2B", "accommodation": [12345, 67890],
+       "language": "en_GB"}'
+```
+
+- Up to 200 `accommodation` ids; 200 take about 20 s, so set the connection timeout to 60 s.
+- Content is not built for this supplier.
+
 ## Errors
 
 | eBookingCenter answer | OBLIX reports |

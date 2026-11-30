@@ -83,6 +83,35 @@ parameter (`property_id=1&property_id=2`).
 - `language` (`en-US`) and `supply_source` (`expedia`) are added when not sent.
 - Answer: Rapid's JSON keyed by property id; an unknown property gives `{}`.
 
+## Calling OBLIX
+
+A client token with the Availability and Content scopes, of the connection's
+environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones from
+`s_ean_master`.
+
+Availability:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ean/availability" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"checkin": "2027-01-15", "checkout": "2027-01-16", "occupancy": "2",
+       "currency": "USD", "country_code": "BD", "language": "en-US",
+       "sales_channel": "website", "sales_environment": "hotel_only",
+       "supply_source": "expedia", "rate_plan_count": 10,
+       "property_id": ["1234", "5678"]}'
+```
+
+- OBLIX sends it to Rapid as a GET query string; a list repeats the parameter.
+- Up to 250 `property_id`.
+
+Content:
+
+```bash
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ean/content" \
+  -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
+  -d '{"property_id": ["1234"]}'
+```
+
 ## Errors
 
 | Rapid answer | OBLIX reports |
