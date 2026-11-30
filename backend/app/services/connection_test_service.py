@@ -38,7 +38,11 @@ class ConnectionTestService:
                 ConnectionResolver(self.db).resolve_profile, profile, None
             )
             connection = resolution.connection
-            async with SupplierHttpClient(connection, strategy_for(connection.auth_type)) as http:
+            async with SupplierHttpClient(
+                connection,
+                strategy_for(connection.auth_type),
+                ipv4_only=resolution.adapter.contract.ipv4_only,
+            ) as http:
                 message = await resolution.adapter.test_connection(connection, http)
             status = "success"
         except OblixError as exc:

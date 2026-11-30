@@ -37,7 +37,10 @@ async def execute(
     connection = resolution.connection
     started = time.perf_counter()
     async with SupplierHttpClient(
-        connection, strategy_for(connection.auth_type), transport=transport
+        connection,
+        strategy_for(connection.auth_type),
+        transport=transport,
+        ipv4_only=resolution.adapter.contract.ipv4_only,
     ) as http:
         try:
             result = await resolution.adapter.execute(operation, connection, payload, http)

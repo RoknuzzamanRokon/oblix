@@ -57,6 +57,9 @@ class AdapterContract:
     # Non-secret auth_config keys this adapter understands (e.g. "header_name").
     auth_config_keys: tuple[str, ...] = ()
     notes: str = ""
+    # Connect over IPv4 only: for a supplier that whitelists the server's IPv4 address
+    # and refuses the same server over IPv6, which connections otherwise prefer.
+    ipv4_only: bool = False
 
     @property
     def default_auth_type(self) -> AuthType:

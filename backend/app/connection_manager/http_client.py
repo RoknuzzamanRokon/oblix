@@ -29,6 +29,8 @@ from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierTime
 logger = logging.getLogger("oblix.supplier_http")
 
 RETRYABLE_STATUS = frozenset({502, 503, 504})
+# The outgoing side of a connection, not a listening socket: any local IPv4 address.
+IPV4_ANY = "0.0.0.0"  # noqa: S104
 _BACKOFF_BASE = 0.2
 
 
@@ -37,9 +39,9 @@ class BlockedDestinationError(SupplierApiError):
         super().__init__("The supplier destination is not allowed by OBLIX policy.")
 
 
-async def _resolve_ips(host: str, port: int) -> list[str]:
+async def _resolve_ips(host: str, port: int, family: int = socket.AF_UNSPEC) -> list[str]:
     loop = asyncio.get_running_loop()
-    infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    infos = await loop.getaddrinfo(host, port, family=family, type=socket.SOCK_STREAM)
     return sorted({str(info[4][0]) for info in infos})
 
 
@@ -50,10 +52,15 @@ class SupplierHttpClient:
         auth: AuthStrategy | None,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
+        ipv4_only: bool = False,
     ) -> None:
         self.connection = connection
         self.auth = auth
         self.settings = get_settings()
+        # A local IPv4 address makes the transport resolve and connect over IPv4 only.
+        self._family = socket.AF_INET if ipv4_only else socket.AF_UNSPEC
+        if transport is None and ipv4_only:
+            transport = httpx.AsyncHTTPTransport(local_address=IPV4_ANY)
         self._client = httpx.AsyncClient(
             timeout=httpx.Timeout(connection.timeout_seconds),
             follow_redirects=False,
@@ -87,7 +94,8 @@ class SupplierHttpClient:
         if loopback or not self.settings.ssrf_dns_check:
             return
         try:
-            ips = await _resolve_ips(host, url.port or (443 if url.scheme == "https" else 80))
+            port = url.port or (443 if url.scheme == "https" else 80)
+            ips = await _resolve_ips(host, port, self._family)
         except OSError as exc:
             raise SupplierApiError("The supplier host could not be resolved.") from exc
         if not ips or not all(is_public_ip(ip) for ip in ips):
