@@ -118,6 +118,10 @@ elements after the client's ones.
 
 ## Errors
 
+With accepted credentials, an answer starts with
+`<!DOCTYPE respuesta SYSTEM "http://xml.hotelresb2b.com/xml/dtd/res_hotel.dtd">`. OBLIX
+reads it without fetching the DTD.
+
 Restel answers HTTP 200 (`text/xml; charset=iso-8859-1`) and reports errors in
 `respuesta/param/error` or `respuesta/parametros/error`, either as text or as
 `<num_error>` plus `<descripcion>`.
@@ -149,3 +153,4 @@ Restel answers HTTP 200 (`text/xml; charset=iso-8859-1`) and reports errors in
 |---|---|---|
 | 2026-11-30 | Services 15 and 110, form POST over https to both paths, made-up credentials | HTTP 200, `text/xml; charset=iso-8859-1`, `<respuesta><param><error>Identificación Incorrecta</error><id>..</id></param></respuesta>`: as the code expects |
 | 2026-11-30 | Both operations and the connection test through the adapter, made-up credentials | authentication failed on all three, as expected |
+| 2026-11-30 | Connection test with the real credentials | first refused: the answer starts with `<!DOCTYPE respuesta SYSTEM "http://xml.hotelresb2b.com/xml/dtd/res_hotel.dtd">` (no entity declarations), and OBLIX refused every DTD. `base/xml_body.py` now allows a DOCTYPE and still refuses entity declarations; the DTD is never fetched. Then: success |

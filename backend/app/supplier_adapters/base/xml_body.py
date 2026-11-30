@@ -12,8 +12,10 @@ defaults, so code written against xmltodict reads it unchanged:
 `dict_to_xml` goes the other way (like `xmltodict.unparse`), so a client can send an XML
 supplier's request as JSON in that same shape.
 
-DTDs are refused, so entity expansion and external entities cannot be used against
-OBLIX by a supplier (or anyone in between).
+Entity declarations and external entities are refused, so entity expansion and external
+entities cannot be used against OBLIX by a supplier (or anyone in between). A DOCTYPE on
+its own is allowed (Restel names its DTD in every answer): an external DTD is never
+fetched or read.
 """
 
 from __future__ import annotations
@@ -85,16 +87,16 @@ def dict_to_xml(data: dict[str, Any]) -> str:
     return "".join(out)
 
 
-class _ForbiddenDtdError(Exception):
+class _ForbiddenEntityError(Exception):
     pass
 
 
 def _forbid(*_: object) -> NoReturn:
-    raise _ForbiddenDtdError
+    raise _ForbiddenEntityError
 
 
 def xml_to_dict(content: bytes) -> dict[str, Any]:
-    """Raise SupplierApiError for malformed XML or XML with a DTD."""
+    """Raise SupplierApiError for malformed XML or XML that declares entities."""
     root: dict[str, Any] = {}
     # (tag, item, text parts) for every open element.
     stack: list[tuple[str, dict[str, Any], list[str]]] = []
@@ -127,7 +129,7 @@ def xml_to_dict(content: bytes) -> dict[str, Any]:
     parser = expat.ParserCreate()  # no namespace processing, like xmltodict
     parser.buffer_text = True
     parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
-    parser.StartDoctypeDeclHandler = _forbid
+    # NEVER: the external DTD a DOCTYPE names is not read, so nothing is fetched.
     parser.EntityDeclHandler = _forbid
     parser.ExternalEntityRefHandler = _forbid
     parser.StartElementHandler = start
@@ -135,8 +137,10 @@ def xml_to_dict(content: bytes) -> dict[str, Any]:
     parser.CharacterDataHandler = characters
     try:
         parser.Parse(content, True)
-    except _ForbiddenDtdError as exc:
-        raise SupplierApiError("The supplier returned XML with a DTD, which is refused.") from exc
+    except _ForbiddenEntityError as exc:
+        raise SupplierApiError(
+            "The supplier returned XML that declares entities, which is refused."
+        ) from exc
     except expat.ExpatError as exc:
         raise SupplierApiError("The supplier returned invalid XML.") from exc
     return root
