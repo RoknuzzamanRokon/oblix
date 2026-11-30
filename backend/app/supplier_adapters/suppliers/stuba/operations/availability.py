@@ -6,7 +6,7 @@ The client sends the search variables, as cache-rate-supplier searches:
 
     {"criteriaSearch": {"checkIn": "2027-01-15", "checkOut": "2027-01-16",
                         "occupancies": [{"paxes": [{"age": 30}, {"age": 30}]}],
-                        "hotels": ["12345", "67890"], "currency": "SGD",
+                        "hotels": ["354886612", "354886565"], "currency": "SGD",
                         "markets": ["ES"], "language": "en", "nationality": "SG"},
      "settings": {"timeout": 25000},          (optional)
      "filterSearch": {...}}                   (optional)
@@ -16,12 +16,16 @@ not sent, and filterSearch.access = {"includes": [<access>]}. The answer is Trav
 JSON as it is: {"data": {"hotelX": {"search": {"context", "errors", "warnings",
 "options": [...]}}}}.
 
-QUERY asks the option fields most clients need (checked against TravelgateX's API
-reference, 2026-11-30). cache-rate-supplier asks only hotelCode, boardCode, status,
-rooms.description and price; the full example query answers about 8 times more bytes.
+QUERY asks the option fields most clients need. They were checked against the search
+host's own schema (GraphQL introspection) and a live search with Stuba's key,
+2026-11-30: the published API reference names `market`, but this host only knows
+`markets` and refuses the whole query (HTTP 480) for one unknown field. cache-rate-
+supplier asks only hotelCode, boardCode, status, rooms.description and price.
 
+- Hotel codes are Stuba's numbers ("354886612"): the part after "#" of a content
+  hotelCode ("1007605#354886612").
 - 100 hotels per search; bigger searches answer fewer hotels (1000 in one: 375 with
-  rates, as 10 x 100: 589).
+  rates, as 10 x 100: 589). 30 hotels with rates answered about 250 KB.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ QUERY = (
     "$filterSearch: HotelXFilterSearchInput) { hotelX { search(criteria: $criteriaSearch, "
     "settings: $settings, filterSearch: $filterSearch) { context "
     "errors { code type description } warnings { code type description } "
-    "options { id supplierCode accessCode market hotelCode hotelCodeSupplier hotelName "
+    "options { id supplierCode accessCode markets hotelCode hotelCodeSupplier hotelName "
     "boardCode boardCodeSupplier paymentType status rateRules remarks "
     "occupancies { id paxes { age } } "
     "rooms { occupancyRefId code description refundable units "

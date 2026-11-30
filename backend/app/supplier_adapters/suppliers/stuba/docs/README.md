@@ -5,7 +5,8 @@ and where each fact came from. The code in the folder above follows this file. W
 fact changes, update this file and the code in the same change.
 
 **Status:** built on 2026-11-30 from two integrations that already work against
-TravelgateX, and listed in `BUILTIN_MODULES`. Not yet tried through OBLIX with a real key.
+TravelgateX, and listed in `BUILTIN_MODULES`. Both operations tried with Stuba's real key
+the same day (see the verification log).
 
 Never save the API key here: it belongs in the dashboard (connection > Credentials).
 
@@ -15,9 +16,9 @@ Never save the API key here: it belongs in the dashboard (connection > Credentia
 |---|---|
 | Availability | `cache-rate-supplier/rateUpdate/stuba_rate.py` (`fetch_options`, `QUERY`) |
 | Content | `raw_content_create/supplier/tgx_gtr/stuba/raw_file_collection.py` (`fetch_hotels`); formatting_api has no Stuba content function |
-| Option, room, price and cancel-policy fields | TravelgateX API reference: https://docs.travelgate.com/api/types/objects/hotel-option-search (and `room`, `room-price`, `price`, `cancel-policy`, `cancel-penalty`, `occupancy`, `pax`, `hotel-search`, `warning`), read 2026-11-30 |
+| Option, room, price and cancel-policy fields | TravelgateX API reference: https://docs.travelgate.com/api/types/objects/hotel-option-search (and `room`, `room-price`, `price`, `cancel-policy`, `cancel-penalty`, `occupancy`, `pax`, `hotel-search`, `warning`), read 2026-11-30; **checked against the search host's own schema** (GraphQL introspection of `HotelOptionSearch` with the real key), which differs: see below |
 | Search documentation | https://docs.travelgate.com/docs/apis/for-buyers/hotel-x-pull-buyers-api/booking-flow/search |
-| Error format | live calls with a made-up key, 2026-11-30 |
+| Error format | live calls with a made-up key and with the real key, 2026-11-30 |
 
 ## Environment
 
@@ -28,7 +29,10 @@ Never save the API key here: it belongs in the dashboard (connection > Credentia
 
 Content goes to another host than searches, as in the sources, so **both hosts must be
 allowed**. Content's URL is the operation's own default base URL; a connection can still
-override it.
+override it. The connection's base URL is the search host only, without `/graphql`.
+
+The search host does not serve content: a `hotels` query there answers HTTP 422
+"GraphQL operation is not available in this schema".
 
 ## Authentication and settings
 
@@ -61,6 +65,17 @@ mutation (a booking) with the connection's key, nor reach another access. OBLIX 
 | `content` | `hotelX.hotels` | `criteriaHotels`, `language`, `token` | `criteriaHotels.access`; `language` "en" and `token` "" when not sent |
 | connection test | `hotelX.hotels` `count` for hotel code `0` | | |
 
+### Hotel codes
+
+| Where | Form | Example |
+|---|---|---|
+| content (`hotelData.hotelCode`, `criteriaHotels.hotelCodes`) | `<destination>#<Stuba hotel number>` | `1007605#354886612` |
+| search (`criteriaSearch.hotels`, `options.hotelCode`) | the Stuba hotel number | `354886612` |
+
+raw_content_create keeps the part after `#`; cache-rate-supplier searches those numbers.
+A content query with the number alone answers `count` 0 and one node with `hotelData`
+null.
+
 ### availability
 
 ```json
@@ -69,7 +84,7 @@ mutation (a booking) with the connection's key, nor reach another access. OBLIX 
     "checkIn": "2027-01-15",
     "checkOut": "2027-01-16",
     "occupancies": [{ "paxes": [{ "age": 30 }, { "age": 30 }] }],
-    "hotels": ["12345", "67890"],
+    "hotels": ["354886612", "354886565"],
     "currency": "SGD",
     "markets": ["ES"],
     "language": "en",
@@ -79,14 +94,21 @@ mutation (a booking) with the connection's key, nor reach another access. OBLIX 
 ```
 
 - 100 hotels per search. Bigger searches answer fewer hotels (1000 in one: 375 with
-  rates; as 10 x 100: 589). One search takes 10 to 12 s.
-- The query asks, per option: `id`, `supplierCode`, `accessCode`, `market`, `hotelCode`,
+  rates; as 10 x 100: 589). One search takes 10 to 12 s. 30 hotels in Vlore answered
+  about 250 KB with this query.
+- The query asks, per option: `id`, `supplierCode`, `accessCode`, `markets`, `hotelCode`,
   `hotelCodeSupplier`, `hotelName`, `boardCode`, `boardCodeSupplier`, `paymentType`,
   `status`, `rateRules`, `remarks`, `occupancies`, `rooms` (with `roomPrice`), `price`
   (`currency binding net gross`), `cancelPolicy` (with `cancelPenalties`), plus the
-  search's `context`, `errors` and `warnings`. Every field was checked against
-  TravelgateX's API reference. cache-rate-supplier asks fewer fields: the full example
-  query answers about 8 times more bytes.
+  search's `context`, `errors` and `warnings`. cache-rate-supplier asks fewer fields:
+  the full example query answers about 8 times more bytes.
+- **The API reference is not the search host's schema.** The reference names `market`
+  (a string); the search host has `markets` (a list) and refuses the whole query for the
+  one unknown field (HTTP 480 "Cannot query field \"market\" on type
+  \"HotelOptionSearch\". Did you mean \"markets\"?"). Check a changed query against the
+  host itself (introspection works with the key: `{ __type(name: "HotelOptionSearch") {
+  fields { name } } }`). The host also has `supplements`, `surcharges`, `addOns`,
+  `amenities`, `rateRulesExtended` and `aggregationGroupKey`, not asked.
 - Board codes in cache-rate-supplier: `1000041` room only, `1` bed and breakfast. Only
   options with `status` `OK` are bookable.
 - Answer: `{"data": {"hotelX": {"search": {"context", "errors", "warnings", "options"}}}}`.
@@ -94,7 +116,7 @@ mutation (a booking) with the connection's key, nor reach another access. OBLIX 
 ### content
 
 ```json
-{ "criteriaHotels": { "hotelCodes": ["12345"] } }
+{ "criteriaHotels": { "hotelCodes": ["1007605#354886612"] } }
 ```
 
 - Without `hotelCodes` TravelgateX pages through every hotel of the access: send the
@@ -110,8 +132,10 @@ mutation (a booking) with the connection's key, nor reach another access. OBLIX 
 |---|---|
 | HTTP 401 `Unauthorized` (search host, text) or `{"errors": [{"message": "Authorization not allowed"}]}` (content host) | authentication failed: the API key |
 | `search.errors` with `ACCESS_ERROR` ("No valid accesses found") | authentication failed: the key may not use that access |
-| `search.errors` with another code (e.g. `ALL_PROCESSES_FAILED`: Stuba overloaded, or no hotel code known) | returned to the client as it is; cache-rate-supplier retries it |
-| HTTP 200 with top-level GraphQL `errors` (the variables were refused) | returned to the client as it is |
+| `search.errors` with another code (e.g. `ALL_PROCESSES_FAILED`: Stuba overloaded, or no hotel code known; the `warnings` then say e.g. "Access `32093` returned: No results found") | returned to the client as it is; cache-rate-supplier retries it |
+| HTTP 480 `{"errors": [{"message": ...}], "data": null}`: the request does not fit the schema ("variable.criteriaSearch.checkIn must be defined", "variable.criteriaSearch.foo unknown field", an unknown query field) | supplier error "TravelgateX refused the request: <message>" (first 500 characters), status 480 |
+| HTTP 422 "GraphQL operation is not available in this schema" (text): the query went to the wrong host | supplier error "TravelgateX refused the request: <text>", status 422 |
+| HTTP 200 with top-level GraphQL `errors` (e.g. `"Internal Server Error"` with `search` null for a `checkIn` that is not a date) | returned to the client as it is |
 | HTTP 429 / other | rate limit / supplier error with the status |
 
 The connection test fails on any top-level GraphQL error and shows its message.
@@ -128,7 +152,6 @@ The connection test fails on any top-level GraphQL error and shows its message.
 
 - Whether `api.travelgatex.com/graphql` serves content the same as `/` (both answered
   401 to a made-up key).
-- Whether the shopping host should also serve content, so one host would do.
 
 ## Verification log
 
@@ -136,3 +159,9 @@ The connection test fails on any top-level GraphQL error and shows its message.
 |---|---|---|
 | 2026-11-30 | A search on api-shopping.travelgate.com/graphql and a hotels query on api.travelgatex.com, made-up key | 401: `Unauthorized` (text) on the search host, `{"data": null, "errors": [{"message": "Authorization not allowed"}]}` on the content host. The key is checked before the query, so a query cannot be validated without a real key |
 | 2026-11-30 | Both operations and the connection test through the adapter and OBLIX's HTTP client, made-up key | authentication failed: the API key, as expected |
+| 2026-11-30 | Real key, through OBLIX (`/api/v1/connections/stuba/...`) | content: HTTP 200. availability: **HTTP 480**, which OBLIX showed only as "The supplier returned an error." |
+| 2026-11-30 | The 480's body, with the real key | `Cannot query field "market" on type "HotelOptionSearch". Did you mean "markets"?`. Introspection of `HotelOptionSearch` confirmed `markets`; query fixed, 480 and 422 now carry TravelgateX's message |
+| 2026-11-30 | Fixed search query, real key, 30 hotels in Vlore (`354886565` ... `439836385`), 2026-12-20 to 21 | HTTP 200, about 250 KB, options with every asked field (e.g. Mare Blu Hotel Bar `354886612`, board `1`, SGD 51.81, refundable, deadline 2026-12-11) |
+| 2026-11-30 | Same query, hotels `12345`, `67890` | `ALL_PROCESSES_FAILED`, warning "Access `32093` returned: No results found" |
+| 2026-11-30 | Search with `criteriaSearch.foo`; without `checkIn`; `checkIn` 5 | 480 "unknown field"; 480 "must be defined"; 200 with `errors` "Internal Server Error" |
+| 2026-11-30 | Content query, real key, `1007605#354886612` and `354886612`; a `hotels` query on the search host | about 10 KB of hotel data; `count` 0 with `hotelData` null; 422 "GraphQL operation is not available in this schema" |

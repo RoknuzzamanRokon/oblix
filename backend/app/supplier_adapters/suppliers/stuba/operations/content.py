@@ -4,7 +4,10 @@
 
 The client sends the hotels variables:
 
-    {"criteriaHotels": {"hotelCodes": ["12345"]}, "language": "en", "token": ""}
+    {"criteriaHotels": {"hotelCodes": ["1007605#354886612"]}, "language": "en", "token": ""}
+
+Content hotel codes are "<destination>#<Stuba hotel number>"; the number alone (as a
+search takes it) answers count 0 and one node with hotelData null (live, 2026-11-30).
 
 OBLIX adds criteriaHotels.access, and language "en" and token "" when not sent. Without
 hotelCodes TravelgateX pages through every hotel of the access: send the `token` of one

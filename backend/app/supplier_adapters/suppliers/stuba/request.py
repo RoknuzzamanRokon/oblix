@@ -9,9 +9,14 @@ access, client and context, and refuses them from the client.
 Errors:
 
 - HTTP 401 / 403 ("Unauthorized", "Authorization not allowed"): the API key.
+- HTTP 480: the request does not fit TravelgateX's schema, e.g. "variable.criteriaSearch
+  .checkIn must be defined", "variable.criteriaSearch.foo unknown field" or a query field
+  the host does not know. HTTP 422 "GraphQL operation is not available in this schema":
+  the operation went to the wrong host (the search host has no `hotels`). Both are a
+  supplier error carrying TravelgateX's message, so the client can see what to fix.
 - HTTP 429: rate limit; other HTTP errors: supplier error with that status.
-- HTTP 200 with GraphQL `errors` (data null): the variables were refused; the answer
-  goes back to the client as it is, so it can see why.
+- HTTP 200 with GraphQL `errors` (e.g. "Internal Server Error" for a checkIn that is
+  not a date): the answer goes back to the client as it is.
 - Errors inside the search (`search.errors`): ACCESS_ERROR ("No valid accesses found",
   the key cannot use the access) is an authentication failure; any other code goes back
   as it is (ALL_PROCESSES_FAILED: Stuba overloaded or no hotel code known).
@@ -35,6 +40,9 @@ _HEADERS = {
     "Accept-Encoding": "gzip",
     "TGX-Content-Type": "graphqlx/json",
 }
+# 480: the query or variables do not fit the schema; 422: the operation is not on this host.
+REFUSED_STATUSES = (422, 480)
+REFUSED_TEXT_LIMIT = 500
 
 
 def invalid(message: str) -> OblixError:
@@ -61,11 +69,25 @@ def object_variable(payload: dict[str, Any], key: str, refused: str) -> dict[str
 
 
 def check(response: httpx.Response) -> None:
-    if response.status_code in (401, 403):
+    status = response.status_code
+    if status in (401, 403):
         raise SupplierAuthError("TravelgateX rejected the API key.")
-    if response.status_code == 429:
+    if status in REFUSED_STATUSES:
+        raise SupplierApiError(
+            f"TravelgateX refused the request: {refused_text(response)}", supplier_status=status
+        )
+    if status == 429:
         raise SupplierApiError("TravelgateX rate limit exceeded.", supplier_status=429)
     check_response(response)
+
+
+def refused_text(response: httpx.Response) -> str:
+    """The GraphQL error messages of a refused request, else the start of its text."""
+    try:
+        text = graphql_error_text(response.json())
+    except ValueError:
+        text = None
+    return (text or response.text.strip() or "no reason given")[:REFUSED_TEXT_LIMIT]
 
 
 async def graphql(
