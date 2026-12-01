@@ -5,7 +5,8 @@ from. The code in the folder above follows this file. When a fact changes, updat
 file and the code in the same change.
 
 **Status:** built on 2026-12-01 from two integrations that already work against DOTW,
-and listed in `BUILTIN_MODULES`. Not yet tried through OBLIX with real credentials.
+and listed in `BUILTIN_MODULES`. Both operations tried through OBLIX with the real login
+on 2026-12-01 (verification log).
 
 Never save the credentials here: they belong in the dashboard (connection >
 Credentials).
@@ -104,7 +105,7 @@ always sends it.
         "c:condition": {
           "#sequence": [
             { "a:condition": { "fieldName": "hotelId", "fieldTest": "in",
-                               "fieldValues": { "fieldValue": ["30", "31"] } } },
+                               "fieldValues": { "fieldValue": ["455705", "4944715"] } } },
             { "operator": "AND" },
             { "a:condition": { "fieldName": "roomOnRequest", "fieldTest": "equals",
                                "fieldValues": { "fieldValue": 0 } } }
@@ -129,6 +130,9 @@ always sends it.
   {"room": {"roomType": [{"name", "rateBases": {"rateBasis": [{"@id", "total"}]}}]}}}]}}}`.
   `total` is the net price of the whole stay; `propertyFees` with `includedinprice="No"`
   (e.g. city tax paid at the hotel) are not in it.
+- A hotel id DOTW does not know, or a hotel without rooms, is simply left out: with no
+  hotel left the answer is still `"successful": "TRUE"`, with `"hotels": null` (not an
+  error). Take the ids from `s_dotw_master`.
 
 ### content
 
@@ -150,7 +154,7 @@ always sends it.
         "@xmlns:c": "http://us.dotwconnect.com/xsd/complexCondition",
         "noPrice": true,
         "c:condition": { "a:condition": { "fieldName": "hotelId", "fieldTest": "equals",
-                                          "fieldValues": { "fieldValue": "30" } } }
+                                          "fieldValues": { "fieldValue": "455705" } } }
       },
       "fields": { "field": ["hotelName", "fullAddress", "description1", "images"],
                   "roomField": ["name", "roomInfo"] }
@@ -170,6 +174,7 @@ always sends it.
   leftToSell, chain, lastUpdated, priority. `roomField`: name, roomInfo, roomAmenities,
   twin.
 - Answer: `{"result": {"successful": "TRUE", "hotels": {"hotel": {"@hotelid", ...}}}}`.
+  An unknown hotel id answers `"successful": "TRUE"` with `"hotels": {"@count": "0"}`.
 
 ### What OBLIX changes in the answer
 
@@ -181,8 +186,11 @@ unchanged.
 ## Calling OBLIX
 
 A client token with the Availability and Content scopes, of the connection's
-environment, in `$OBLIX_TOKEN`. The hotel ids are examples: take real ones from
-`s_dotw_master`.
+environment, in `$OBLIX_TOKEN`. The supplier's Capabilities must have `availability` and
+`content` switched on (dashboard > Suppliers > dotw), or OBLIX answers
+`OPERATION_NOT_SUPPORTED` before calling DOTW. The hotel ids are real ones from
+`s_dotw_master` (455705 Quality Inn Dubbo International, 4944715 Red Roof Inn and Suites
+Sacramento North); an id DOTW does not know answers no hotel, not an error.
 
 Availability:
 
@@ -198,7 +206,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/dotw/availability" \
            "@xmlns:c": "http://us.dotwconnect.com/xsd/complexCondition",
            "c:condition": {"#sequence": [
              {"a:condition": {"fieldName": "hotelId", "fieldTest": "in",
-                              "fieldValues": {"fieldValue": ["30", "31"]}}},
+                              "fieldValues": {"fieldValue": ["455705", "4944715"]}}},
              {"operator": "AND"},
              {"a:condition": {"fieldName": "roomOnRequest", "fieldTest": "equals",
                               "fieldValues": {"fieldValue": 0}}}]}}}}}'
@@ -222,7 +230,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/dotw/content" \
              "@xmlns:c": "http://us.dotwconnect.com/xsd/complexCondition",
              "noPrice": true,
              "c:condition": {"a:condition": {"fieldName": "hotelId", "fieldTest": "equals",
-                                             "fieldValues": {"fieldValue": "30"}}}},
+                                             "fieldValues": {"fieldValue": "455705"}}}},
            "fields": {"field": ["hotelName", "fullAddress", "description1", "images"],
                       "roomField": ["name", "roomInfo"]}}}}'
 ```
@@ -254,7 +262,7 @@ DOTW answers HTTP 200 for its own errors: `<request><successful>FALSE</successfu
 ## Open questions
 
 - Whether DOTW accepts `<operator>` after both conditions (xmltodict's own shape); the
-  examples use `#sequence` to keep DOTW's order.
+  examples use `#sequence` to keep DOTW's order, which DOTW accepted (verification log).
 - Whether there is a cheaper call than searchhotels for the connection test.
 
 ## Verification log
@@ -263,3 +271,5 @@ DOTW answers HTTP 200 for its own errors: `<request><successful>FALSE</successfu
 |---|---|---|
 | 2026-11-30 | searchhotels on us.dotwconnect.com, made-up login, with and without gzip; broken XML | HTTP 200, `<successful>FALSE</successful>` with code 8 "Wrong customer username or password"; the answer echoes the request in `postXml` (password masked) and the caller's IP in `@ip`. Broken XML: code 0 "No XML or invalid/corrupt/not well formatted XML request." |
 | 2026-12-01 | Both operations and the connection test through the adapter and OBLIX's HTTP client, made-up login | authentication failed (error 8), as expected |
+| 2026-12-01 | Both operations through OBLIX's API with the real login, example ids 30 / 31 | `"successful": "TRUE"`; availability `"hotels": null`, content `"@count": "0"`: neither id is a DOTW hotel (not in `s_dotw_master`) |
+| 2026-12-01 | Both operations through the adapter with the real login and 6 active ids from `s_dotw_master` (2027-01-15, `#sequence` filter) | availability: all 6 hotels with rates (e.g. 4944715: 11 room types, room only 91.96 USD); content of 455705: hotelName, fullAddress, description1, images, rooms |
