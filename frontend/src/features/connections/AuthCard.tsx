@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Card } from "@/components/Card";
@@ -36,23 +37,55 @@ export function AuthCard({ profileId, version, onChanged }: { profileId: number;
   );
 }
 
+function savedConfig(view: AuthView): Record<string, string> {
+  return Object.fromEntries(Object.entries(view.auth_config).map(([k, v]) => [k, String(v)]));
+}
+
+/** Read-only until "Edit"; then Cancel and "Save authentication" (enabled once something changed). */
 function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }) {
   const { can } = useAuth();
   const editable = can("profiles.write");
-  const [authType, setAuthType] = useState(view.auth_type);
-  const [config, setConfig] = useState<Record<string, string>>(
-    Object.fromEntries(Object.entries(view.auth_config).map(([k, v]) => [k, String(v)])),
-  );
-  const [tokenEndpoint, setTokenEndpoint] = useState(view.token_endpoint ?? "");
+  const [editing, setEditing] = useState(false);
+  const [draftType, setDraftType] = useState(view.auth_type);
+  const [draftConfig, setDraftConfig] = useState<Record<string, string>>(savedConfig(view));
+  const [draftEndpoint, setDraftEndpoint] = useState(view.token_endpoint ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Outside edit mode the form shows what is saved.
+  const authType = editing ? draftType : view.auth_type;
+  const config = editing ? draftConfig : savedConfig(view);
+  const tokenEndpoint = editing ? draftEndpoint : (view.token_endpoint ?? "");
+
   const adapterKeys = view.allowed_config_keys.filter((k) => !Object.values(KEYS_BY_TYPE).flat().includes(k));
   const keys = [...(KEYS_BY_TYPE[authType] ?? []), ...adapterKeys];
 
+  const initial = savedConfig(view);
+  const dirty =
+    editing &&
+    (draftType !== view.auth_type ||
+      (draftType === "oauth2_client_credentials" && draftEndpoint.trim() !== (view.token_endpoint ?? "")) ||
+      keys.some((k) => (draftConfig[k] ?? "").trim() !== (initial[k] ?? "").trim()));
+
+  function startEditing() {
+    // Start from the saved values, not from an earlier abandoned edit.
+    setDraftType(view.auth_type);
+    setDraftConfig(savedConfig(view));
+    setDraftEndpoint(view.token_endpoint ?? "");
+    setError(null);
+    setSaved(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setError(null);
+    setEditing(false);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!dirty) return;
     setBusy(true);
     setError(null);
     setSaved(null);
@@ -66,6 +99,7 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
           token_endpoint: authType === "oauth2_client_credentials" ? tokenEndpoint || null : null,
         },
       });
+      setEditing(false);
       setSaved("Authentication settings saved.");
       onChanged();
     } catch (err) {
@@ -82,9 +116,9 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
         <div className="overflow-x-auto">
           <Segmented
             label="Auth type"
-            disabled={!editable}
+            disabled={!editing}
             value={authType}
-            onChange={setAuthType}
+            onChange={setDraftType}
             options={view.allowed_auth_types.map((t) => ({ value: t, label: AUTH_LABELS[t] ?? t }))}
           />
         </div>
@@ -98,8 +132,8 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
                   id="auth_token_endpoint"
                   className="font-mono"
                   value={tokenEndpoint}
-                  disabled={!editable}
-                  onChange={(e) => setTokenEndpoint(e.target.value)}
+                  disabled={!editing}
+                  onChange={(e) => setDraftEndpoint(e.target.value)}
                   placeholder="https://auth.supplier.com/oauth/token"
                 />
               </Field>
@@ -111,8 +145,8 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
                 id={`auth_cfg_${k}`}
                 className="font-mono"
                 value={config[k] ?? ""}
-                disabled={!editable}
-                onChange={(e) => setConfig((prev) => ({ ...prev, [k]: e.target.value }))}
+                disabled={!editing}
+                onChange={(e) => setDraftConfig((prev) => ({ ...prev, [k]: e.target.value }))}
               />
             </Field>
           ))}
@@ -125,10 +159,21 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
       <ErrorBanner message={error} />
       <SuccessBanner message={saved} />
       {editable ? (
-        <div className="flex justify-end">
-          <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? "Saving…" : "Save authentication"}
-          </Button>
+        <div className="flex justify-end gap-2">
+          {editing ? (
+            <>
+              <Button onClick={cancel} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={busy || !dirty}>
+                {busy ? "Saving…" : "Save authentication"}
+              </Button>
+            </>
+          ) : (
+            <Button icon={Pencil} onClick={startEditing}>
+              Edit
+            </Button>
+          )}
         </div>
       ) : null}
     </form>
