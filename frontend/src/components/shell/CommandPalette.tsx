@@ -40,7 +40,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
       onClose={onClose}
       onCancel={onClose}
       aria-label="Jump to page"
-      className="m-auto mt-[15vh] w-full max-w-md rounded-xl border border-[#2a2c31] bg-[#121315] p-0 text-ink shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop:bg-[rgba(1,1,2,0.6)]"
+      className="m-auto mt-[15vh] w-full max-w-md rounded-xl border border-line-dialog bg-dialog p-0 text-ink shadow-[0_24px_60px_var(--color-shadow)] backdrop:bg-scrim-soft"
     >
       {open ? (
         <div className="flex flex-col">

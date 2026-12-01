@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "rounded-full px-3 py-1 transition-colors disabled:cursor-not-allowed",
-              on ? "bg-[#1d1e21] text-ink" : "text-ink-subtle hover:text-ink-muted",
+              on ? "bg-selected text-ink" : "text-ink-subtle hover:text-ink-muted",
             )}
           >
             {o.label}

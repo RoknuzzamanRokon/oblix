@@ -32,7 +32,7 @@ export function Modal({
       ref={ref}
       onClose={onClose}
       onCancel={onClose}
-      className={`m-auto w-full ${wide ? "max-w-2xl" : "max-w-lg"} rounded-[14px] border border-[#2a2c31] bg-[#121315] p-0 text-ink shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop:bg-[rgba(1,1,2,0.72)]`}
+      className={`m-auto w-full ${wide ? "max-w-2xl" : "max-w-lg"} rounded-[14px] border border-line-dialog bg-dialog p-0 text-ink shadow-[0_24px_60px_var(--color-shadow)] backdrop:bg-scrim`}
     >
       {open ? (
         <div className="flex flex-col gap-5 p-6">

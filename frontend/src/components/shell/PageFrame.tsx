@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { cn } from "@/components/ui/cn";
 
 export type Crumb = { label: string; href?: string; mono?: boolean };
 
-/** Top bar with breadcrumbs + page actions, then the page body, as wide as the screen. */
+/** Top bar with breadcrumbs, page actions and the theme switch, then the page body, as wide as the screen. */
 export function PageFrame({
   crumbs,
   actions,
@@ -17,7 +18,7 @@ export function PageFrame({
 }) {
   return (
     <>
-      <header className="flex flex-wrap items-center gap-3 border-b border-[#1c1d21] px-7 py-3 text-[13px]">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line-frame px-7 py-3 text-[13px]">
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-ink-subtle">
           {crumbs.map((c, i) => {
             const last = i === crumbs.length - 1;
@@ -37,7 +38,10 @@ export function PageFrame({
             );
           })}
         </nav>
-        {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+        <div className="ml-auto flex items-center gap-3">
+          {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+          <ThemeToggle />
+        </div>
       </header>
       <div className="flex w-full flex-col gap-6 px-7 pt-7 pb-12">{children}</div>
     </>

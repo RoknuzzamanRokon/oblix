@@ -126,7 +126,7 @@ function OverridesEditor({ view, onDone, onChanged }: { view: EndpointsView; onD
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line bg-[#0c0d0e] px-5 py-4">
+    <div className="flex flex-col gap-3 border-t border-line bg-sunken px-5 py-4">
       <div className="flex flex-col gap-0.5">
         <span className="text-[13px] font-medium">Overrides</span>
         <span className="text-xs text-ink-subtle">Leave a field empty to keep the profile base URL or the adapter&apos;s path and method.</span>

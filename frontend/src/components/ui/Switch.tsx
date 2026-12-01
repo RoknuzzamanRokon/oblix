@@ -26,7 +26,7 @@ export function Switch({
         checked ? "bg-accent" : "bg-line-strong",
       )}
     >
-      <span className={cn("size-[14px] rounded-full bg-ink transition-transform duration-150", checked ? "translate-x-4" : "translate-x-0")} />
+      <span className={cn("size-[14px] rounded-full bg-white shadow-sm transition-transform duration-150", checked ? "translate-x-4" : "translate-x-0")} />
     </button>
   );
 }

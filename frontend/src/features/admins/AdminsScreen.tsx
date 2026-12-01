@@ -123,7 +123,7 @@ export function AdminsScreen() {
                 {groups.map(([group, perms]) => (
                   <Fragment key={group}>
                     <tr className="border-t border-line">
-                      <td colSpan={roles.data!.length + 1} className="bg-[#0c0d0e] px-5 py-1.5 text-[11px] font-medium text-ink-subtle">
+                      <td colSpan={roles.data!.length + 1} className="bg-sunken px-5 py-1.5 text-[11px] font-medium text-ink-subtle">
                         {GROUP_LABELS[group] ?? group}
                       </td>
                     </tr>

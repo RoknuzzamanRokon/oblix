@@ -29,9 +29,9 @@ const FLASH_MS = 700;
 const FEED_SIZE = 20;
 const MAX_APPS = 4;
 const MAX_ENDPOINTS = 5;
-const ACCENT = "#5e6ad2";
-const OK = "#27a644";
-const ERR = "#e5534b";
+const ACCENT = "var(--color-accent)";
+const OK = "var(--color-ok)";
+const ERR = "var(--color-err)";
 
 type Env = "" | "production" | "sandbox";
 type Pulse = { key: number; app: string; ep: string; start: number; ok: boolean; blocked: boolean };
@@ -111,7 +111,7 @@ export function LiveTraffic() {
 
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="relative inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[13px] hover:border-[#34363c]">
+      <label className="relative inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[13px] hover:border-line-hover">
         <span className="font-mono text-ink">{client?.client_code ?? "Select client"}</span>
         {client ? <span className="max-w-48 truncate text-ink-subtle">{client.client_name}</span> : null}
         <ChevronDown size={14} className="text-ink-subtle" aria-hidden />
@@ -360,7 +360,7 @@ function TrafficView({
 
               <div
                 className={cn(
-                  "flex w-[170px] flex-none self-stretch flex-col items-center justify-center gap-2.5 rounded-xl border bg-[#121424] px-3.5 py-4 text-center transition-colors duration-300",
+                  "flex w-[170px] flex-none self-stretch flex-col items-center justify-center gap-2.5 rounded-xl border bg-hub px-3.5 py-4 text-center transition-colors duration-300",
                   hubBlocked ? "border-err/85" : "border-accent/50",
                 )}
               >
@@ -511,7 +511,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function Lane({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
-    <div className="relative h-0.5 flex-1 transition-colors duration-300" style={{ background: active ? "rgb(94 106 210 / 0.45)" : "#23252a" }} aria-hidden>
+    <div className="relative h-0.5 flex-1 transition-colors duration-300" style={{ background: active ? "color-mix(in srgb, var(--color-accent) 45%, transparent)" : "var(--color-line-field)" }} aria-hidden>
       {children}
     </div>
   );

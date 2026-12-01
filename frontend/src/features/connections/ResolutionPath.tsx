@@ -13,7 +13,7 @@ function Step({ label, value, highlight = false }: { label: string; value: strin
     <li
       className={cn(
         "flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5",
-        highlight ? "border-accent bg-[#17182a]" : "border-line-field bg-raised",
+        highlight ? "border-accent bg-accent-wash" : "border-line-field bg-raised",
       )}
     >
       <span className={cn("text-[11px]", highlight ? "text-accent-text" : "text-ink-subtle")}>{label}</span>
