@@ -270,7 +270,6 @@ function TrafficView({
 
   return (
     <PageFrame
-      wide
       crumbs={crumbs}
       actions={
         <Button icon={paused ? Play : Pause} onClick={togglePause}>

@@ -67,7 +67,6 @@ export function TokensScreen() {
 
   return (
     <PageFrame
-      wide
       crumbs={[{ label: "Client tokens" }]}
       actions={
         can("tokens.write") ? (

@@ -44,7 +44,6 @@ export function ClientsScreen() {
 
   return (
     <PageFrame
-      wide
       crumbs={[{ label: "Clients" }]}
       actions={
         can("clients.write") ? (

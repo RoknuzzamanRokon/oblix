@@ -57,7 +57,6 @@ export function SuppliersScreen() {
 
   return (
     <PageFrame
-      wide
       crumbs={[{ label: "Suppliers" }]}
       actions={
         can("suppliers.write") ? (

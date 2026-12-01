@@ -74,7 +74,7 @@ export function AuditScreen() {
   );
 
   return (
-    <PageFrame wide crumbs={[{ label: "Audit log" }]}>
+    <PageFrame crumbs={[{ label: "Audit log" }]}>
       <PageHeader title="Audit log" description="Append-only record of security-relevant actions. Secrets never appear here, and rows are never edited or deleted." />
       {!allowed ? (
         <NoAccess />

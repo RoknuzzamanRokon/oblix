@@ -5,17 +5,15 @@ import { cn } from "@/components/ui/cn";
 
 export type Crumb = { label: string; href?: string; mono?: boolean };
 
-/** Top bar with breadcrumbs + page actions, then the page body. */
+/** Top bar with breadcrumbs + page actions, then the page body, as wide as the screen. */
 export function PageFrame({
   crumbs,
   actions,
   children,
-  wide = false,
 }: {
   crumbs: Crumb[];
   actions?: ReactNode;
   children: ReactNode;
-  wide?: boolean;
 }) {
   return (
     <>
@@ -41,7 +39,7 @@ export function PageFrame({
         </nav>
         {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
       </header>
-      <div className={cn("flex w-full flex-col gap-6 px-7 pt-7 pb-12", wide ? "max-w-[1320px]" : "max-w-[1200px]")}>{children}</div>
+      <div className="flex w-full flex-col gap-6 px-7 pt-7 pb-12">{children}</div>
     </>
   );
 }

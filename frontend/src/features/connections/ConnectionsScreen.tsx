@@ -137,7 +137,6 @@ export function ConnectionsScreen() {
 
   return (
     <PageFrame
-      wide
       crumbs={[{ label: "Connections" }]}
       actions={
         can("profiles.write") ? (

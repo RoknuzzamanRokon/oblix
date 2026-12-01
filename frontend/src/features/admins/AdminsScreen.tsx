@@ -46,7 +46,7 @@ export function AdminsScreen() {
   const groups = groupPermissions(roles.data ?? []);
 
   return (
-    <PageFrame crumbs={[{ label: "Administrators" }]} wide>
+    <PageFrame crumbs={[{ label: "Administrators" }]}>
       <PageHeader title="Administrators" description="People who can sign in to the OBLIX dashboard, and what each role allows." />
       {!allowed ? (
         <NoAccess />
