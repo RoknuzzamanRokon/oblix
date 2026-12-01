@@ -1,0 +1,1342 @@
+{
+  "info": {
+    "_postman_id": "f4f73b61-eafa-5861-8758-a4cf55ced20d",
+    "name": "Oblix",
+    "description": "OBLIX client API: one folder per supplier, one request per operation (availability, content).\n\n**Before the first call:** collection > Variables: set `oblixToken` to a client token (Client tokens page in the dashboard) with the Availability and Content scopes, of the same environment as the connection. `baseUrl` is the OBLIX backend.\n\nEvery operation is `POST {{baseUrl}}/api/v1/connections/{supplier}/{operation}` with the supplier's own JSON body. Hotel ids in the bodies are examples: take real ones from `s_<supplier>_master`. The supplier's Capabilities must have the operation switched on.\n\nGenerated from the \"Calling OBLIX\" section of each adapter README.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{oblixToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "oblixToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supplier",
+      "value": "hotelbeds",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Token and connections",
+      "description": "Check the token and see which supplier connections it can call.",
+      "item": [
+        {
+          "name": "Who am I (token check)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/client/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "me"
+              ]
+            },
+            "description": "Client, environment and scopes of the token in `oblixToken`."
+          },
+          "response": []
+        },
+        {
+          "name": "My connections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/client/connections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "connections"
+              ]
+            },
+            "description": "The supplier connections this client can call, without URLs or credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "One connection",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/client/connections/{{supplier}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "connections",
+                "{{supplier}}"
+              ]
+            },
+            "description": "Set the collection variable `supplier` to a slug, e.g. `hotelbeds`."
+          },
+          "response": []
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "OBLIX is up. No token needed.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Hotelbeds (hotelbeds)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_hotelbeds_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stay\": {\n    \"checkIn\": \"2027-06-15\",\n    \"checkOut\": \"2027-06-16\"\n  },\n  \"occupancies\": [\n    {\n      \"rooms\": 1,\n      \"adults\": 2,\n      \"children\": 0\n    }\n  ],\n  \"hotels\": {\n    \"hotel\": [\n      1067,\n      1070\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/hotelbeds/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "hotelbeds",
+                "availability"
+              ]
+            },
+            "description": "- Up to 2,000 hotel codes per search.\n- A test key has 50 requests a day; every call counts."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelCodes\": [\n    1067,\n    1070\n  ],\n  \"language\": \"ENG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/hotelbeds/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "hotelbeds",
+                "content"
+              ]
+            },
+            "description": "- OBLIX sends it to Hotelbeds as a GET; `hotelCodes` goes into the path.\n- Hotelbeds asks that content is downloaded in batches and stored, not fetched for every search."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Agoda (agoda)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_agoda_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"waitTime\": 20,\n  \"criteria\": {\n    \"propertyIds\": [\n      12345,\n      67890\n    ],\n    \"checkIn\": \"2027-01-15\",\n    \"checkOut\": \"2027-01-17\",\n    \"rooms\": 1,\n    \"adults\": 2,\n    \"children\": 0,\n    \"language\": \"en-us\",\n    \"currency\": \"USD\"\n  },\n  \"features\": {\n    \"extra\": [\n      \"rateDetail\",\n      \"content\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/agoda/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "agoda",
+                "availability"
+              ]
+            },
+            "description": "- Up to 100 `propertyIds`; with more than 30 Agoda answers only the cheapest room of each hotel.\n- Keep `waitTime` below the connection timeout."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mhotel_id\": 12345\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/agoda/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "agoda",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n- Agoda answers XML; OBLIX returns it as JSON."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "RateHawk (ratehawkhotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_ratehawkhotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkin\": \"2027-01-15\",\n  \"checkout\": \"2027-01-17\",\n  \"residency\": \"AE\",\n  \"currency\": \"USD\",\n  \"language\": \"en\",\n  \"guests\": [\n    {\n      \"adults\": 2\n    }\n  ],\n  \"timeout\": 20,\n  \"ids\": [\n    \"hotel_one\",\n    \"hotel_two\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/ratehawkhotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "ratehawkhotel",
+                "availability"
+              ]
+            },
+            "description": "- Up to 300 `ids`.\n- Keep `timeout` below the connection timeout; one search takes about 25 s."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"test_hotel\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/ratehawkhotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "ratehawkhotel",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tourmind (tourmindhotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_tourmindhotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"CheckIn\": \"2027-01-15\",\n  \"CheckOut\": \"2027-01-17\",\n  \"HotelCodes\": [\n    739867\n  ],\n  \"Nationality\": \"AE\",\n  \"PaxRooms\": [\n    {\n      \"Adults\": 2,\n      \"ChildrenAges\": [],\n      \"RoomCount\": 1\n    }\n  ],\n  \"Timeout\": 6000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/tourmindhotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "tourmindhotel",
+                "availability"
+              ]
+            },
+            "description": "- Up to 200 `HotelCodes`. `Timeout` is in milliseconds.\n- The first answer often misses rates: ask again a few minutes later for the lowest price."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"HotelIds\": [\n    739867\n  ],\n  \"Lang\": \"en-US\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/tourmindhotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "tourmindhotel",
+                "content"
+              ]
+            },
+            "description": "- A whole country, page by page: `{\"CountryCode\": \"AE\", \"Lang\": \"en-US\", \"Pagination\": {\"PageIndex\": 1, \"PageSize\": 200}}`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "eBookingCenter (ebookinghotel)",
+      "description": "A client token with the Availability scope, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_ebookinghotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkIn\": \"2027-01-15\",\n  \"checkOut\": \"2027-01-17\",\n  \"occupancy\": {\n    \"rooms\": [\n      {\n        \"adults\": \"2\",\n        \"childrenAges\": []\n      }\n    ],\n    \"leaderNationality\": 533\n  },\n  \"sellingChannel\": \"B2B\",\n  \"accommodation\": [\n    12345,\n    67890\n  ],\n  \"language\": \"en_GB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/ebookinghotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "ebookinghotel",
+                "availability"
+              ]
+            },
+            "description": "- Up to 200 `accommodation` ids; 200 take about 20 s, so set the connection timeout to 60 s.\n- Content is not built for this supplier."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "GoGlobal (goglobal)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_goglobal_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Main\": {\n    \"@Currency\": \"USD\",\n    \"SortOrder\": 1,\n    \"Nationality\": \"ES\",\n    \"Hotels\": {\n      \"HotelId\": [\n        12345,\n        67890\n      ]\n    },\n    \"ArrivalDate\": \"2027-01-15\",\n    \"Nights\": 2,\n    \"Rooms\": {\n      \"Room\": {\n        \"@Adults\": 2,\n        \"@RoomCount\": 1,\n        \"@ChildCount\": 0\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/goglobal/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "goglobal",
+                "availability"
+              ]
+            },
+            "description": "- Only `<Main>`, as JSON: `@name` keys are attributes. OBLIX builds the SOAP request.\n- Up to 500 `HotelId`, in at most about 150 cities."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Main\": {\n    \"InfoHotelId\": 12345,\n    \"InfoLanguage\": \"en\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/goglobal/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "goglobal",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "EAN (Expedia Rapid) (ean)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_ean_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkin\": \"2027-01-15\",\n  \"checkout\": \"2027-01-16\",\n  \"occupancy\": \"2\",\n  \"currency\": \"USD\",\n  \"country_code\": \"BD\",\n  \"language\": \"en-US\",\n  \"sales_channel\": \"website\",\n  \"sales_environment\": \"hotel_only\",\n  \"supply_source\": \"expedia\",\n  \"rate_plan_count\": 10,\n  \"property_id\": [\n    \"1234\",\n    \"5678\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/ean/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "ean",
+                "availability"
+              ]
+            },
+            "description": "- OBLIX sends it to Rapid as a GET query string; a list repeats the parameter.\n- Up to 250 `property_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"property_id\": [\n    \"1234\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/ean/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "ean",
+                "content"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Restel (restel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_restel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parametros\": {\n    \"hotel\": \"123456#234567\",\n    \"pais\": \"ES\",\n    \"pais_cliente\": \"ES\",\n    \"categoria\": 0,\n    \"fechaentrada\": \"01/15/2027\",\n    \"fechasalida\": \"01/16/2027\",\n    \"numhab1\": 1,\n    \"paxes1\": \"1-0\",\n    \"edades1\": null,\n    \"informacion_hotel\": 0,\n    \"tarifas_reembolsables\": 1,\n    \"gastos\": 0\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/restel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "restel",
+                "availability"
+              ]
+            },
+            "description": "- Dates are `MM/DD/YYYY`; `hotel` is codes joined with `#`, at most 1750 characters."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parametros\": {\n    \"codigo\": \"123456\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/restel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "restel",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MG Holiday (MG Bedbank) (mgholiday)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_mgholiday_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Rooms\": {\n    \"Room\": [\n      {\n        \"RoomNo\": 1,\n        \"NoOfAdults\": \"1\",\n        \"NoOfChild\": \"0\"\n      }\n    ]\n  },\n  \"Nationality\": \"BD\",\n  \"Country\": \"SG\",\n  \"City\": \"SG-SIN\",\n  \"CheckIn\": \"2027-01-15\",\n  \"CheckOut\": \"2027-01-16\",\n  \"Hotels\": {\n    \"Code\": [\n      \"SG10000001\",\n      \"SG10000002\"\n    ]\n  },\n  \"Currency\": \"SGD\",\n  \"AvailFlag\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/mgholiday/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "mgholiday",
+                "availability"
+              ]
+            },
+            "description": "- One city per search: `Country`, `City` and hotel codes of that city.\n- 100 hotels answer about 10 MB, close to OBLIX's limit."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"HotelCode\": \"CA10000533\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/mgholiday/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "mgholiday",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "TBO Holidays (tbohotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_tbohotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"CheckIn\": \"2027-01-15\",\n  \"CheckOut\": \"2027-01-16\",\n  \"HotelCodes\": \"1000000,1000001\",\n  \"GuestNationality\": \"BD\",\n  \"PreferredCurrencyCode\": \"USD\",\n  \"PaxRooms\": [\n    {\n      \"Adults\": \"2\"\n    }\n  ],\n  \"Filters\": {\n    \"Refundable\": \"all\",\n    \"NoOfRooms\": 0,\n    \"MealType\": \"All\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/tbohotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "tbohotel",
+                "availability"
+              ]
+            },
+            "description": "- `HotelCodes` is one string, codes joined with `,`; TBO recommends 100 per search.\n- TBO answers only whitelisted IP addresses."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Hotelcodes\": \"1000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/tbohotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "tbohotel",
+                "content"
+              ]
+            },
+            "description": "- Note the spelling `Hotelcodes`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Stuba (TravelgateX) (stuba)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_stuba_master`. Searches take the Stuba hotel number, content the `<destination>#<number>` form (see Hotel codes).",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"criteriaSearch\": {\n    \"checkIn\": \"2026-12-20\",\n    \"checkOut\": \"2026-12-21\",\n    \"occupancies\": [\n      {\n        \"paxes\": [\n          {\n            \"age\": 30\n          },\n          {\n            \"age\": 30\n          }\n        ]\n      }\n    ],\n    \"hotels\": [\n      \"354886612\",\n      \"354886565\"\n    ],\n    \"currency\": \"SGD\",\n    \"markets\": [\n      \"ES\"\n    ],\n    \"language\": \"en\",\n    \"nationality\": \"SG\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/stuba/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "stuba",
+                "availability"
+              ]
+            },
+            "description": "- Only the GraphQL variables; OBLIX sends the query.\n- 100 hotels per search; one search takes 10 to 12 s."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"criteriaHotels\": {\n    \"hotelCodes\": [\n      \"1007605#354886612\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/stuba/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "stuba",
+                "content"
+              ]
+            },
+            "description": "- Without `hotelCodes` every hotel of the access comes page by page: send the answer's `token` back as `token`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Paximum (paximumhotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_paximumhotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Products\": [\n    \"100021\",\n    \"339163\"\n  ],\n  \"roomCriteria\": [\n    {\n      \"adult\": 2\n    }\n  ],\n  \"nationality\": \"BD\",\n  \"checkIn\": \"2027-01-15\",\n  \"night\": 1,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/paximumhotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "paximumhotel",
+                "availability"
+              ]
+            },
+            "description": "- Up to 1000 hotels per search (about 3.7 MB); 2000 answer more than OBLIX accepts.\n- For only the cheapest offer of each hotel send `\"getOnlyBestOffers\": true`."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"100021\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/paximumhotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "paximumhotel",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Travelrobot (Booking Agora) (travelrobothotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_travelrobothotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"Hotels\": [\n      {\n        \"HotelCode\": \"1234\"\n      },\n      {\n        \"HotelCode\": \"5678\"\n      }\n    ],\n    \"CheckInDate\": \"15.01.2027\",\n    \"CheckOutDate\": \"16.01.2027\",\n    \"NationalityCode\": \"IQ\",\n    \"Rooms\": [\n      {\n        \"Paxes\": [\n          {\n            \"Count\": 2,\n            \"PaxType\": 0\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/travelrobothotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "travelrobothotel",
+                "availability"
+              ]
+            },
+            "description": "- Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.\n- At most 100 hotels per search.\n- 100 hotels answer about 10 MB, close to OBLIX's limit: when OBLIX answers \"The\n  supplier response is too large.\", send fewer hotels."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request\": {\n    \"ProductCode\": \"1234\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/travelrobothotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "travelrobothotel",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Roibos (Juniper) (roiboshotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_roiboshotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"HotelAvailRQ\": {\n    \"Paxes\": {\n      \"Pax\": [\n        {\n          \"@IdPax\": \"1\",\n          \"Age\": 30\n        },\n        {\n          \"@IdPax\": \"2\",\n          \"Age\": 30\n        }\n      ]\n    },\n    \"HotelRequest\": {\n      \"SearchSegmentsHotels\": {\n        \"SearchSegmentHotels\": {\n          \"@Start\": \"2027-01-15\",\n          \"@End\": \"2027-01-16\"\n        },\n        \"CountryOfResidence\": \"BD\",\n        \"HotelCodes\": {\n          \"HotelCode\": [\n            \"JP046300\",\n            \"JP046301\"\n          ]\n        }\n      },\n      \"RelPaxesDist\": {\n        \"RelPaxDist\": {\n          \"RelPaxes\": {\n            \"RelPax\": [\n              {\n                \"@IdPax\": \"1\"\n              },\n              {\n                \"@IdPax\": \"2\"\n              }\n            ]\n          }\n        }\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/roiboshotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "roiboshotel",
+                "availability"
+              ]
+            },
+            "description": "- Only the `HotelAvailRQ` element, as JSON: `@name` keys are attributes. OBLIX adds the\n  Login and the SOAP envelope.\n- 100 hotels per search is best; at most 500."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"HotelContentRQ\": {\n    \"HotelContentList\": {\n      \"Hotel\": {\n        \"@Code\": \"JP046300\"\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/roiboshotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "roiboshotel",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "DOTW (WebBeds) (dotw)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The supplier's Capabilities must have `availability` and `content` switched on (dashboard > Suppliers > dotw), or OBLIX answers `OPERATION_NOT_SUPPORTED` before calling DOTW. The hotel ids are real ones from `s_dotw_master` (455705 Quality Inn Dubbo International, 4944715 Red Roof Inn and Suites Sacramento North); an id DOTW does not know answers no hotel, not an error.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request\": {\n    \"bookingDetails\": {\n      \"fromDate\": \"2027-01-15\",\n      \"toDate\": \"2027-01-16\",\n      \"currency\": 520,\n      \"rooms\": {\n        \"@no\": \"1\",\n        \"room\": {\n          \"@runno\": \"0\",\n          \"adultsCode\": 1,\n          \"children\": {\n            \"@no\": \"0\"\n          },\n          \"rateBasis\": -1,\n          \"passengerNationality\": 19,\n          \"passengerCountryOfResidence\": 19\n        }\n      }\n    },\n    \"return\": {\n      \"filters\": {\n        \"@xmlns:a\": \"http://us.dotwconnect.com/xsd/atomicCondition\",\n        \"@xmlns:c\": \"http://us.dotwconnect.com/xsd/complexCondition\",\n        \"c:condition\": {\n          \"#sequence\": [\n            {\n              \"a:condition\": {\n                \"fieldName\": \"hotelId\",\n                \"fieldTest\": \"in\",\n                \"fieldValues\": {\n                  \"fieldValue\": [\n                    \"455705\",\n                    \"4944715\"\n                  ]\n                }\n              }\n            },\n            {\n              \"operator\": \"AND\"\n            },\n            {\n              \"a:condition\": {\n                \"fieldName\": \"roomOnRequest\",\n                \"fieldTest\": \"equals\",\n                \"fieldValues\": {\n                  \"fieldValue\": 0\n                }\n              }\n            }\n          ]\n        }\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/dotw/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "dotw",
+                "availability"
+              ]
+            },
+            "description": "- At most 50 hotel ids per search.\n- `#sequence` keeps `<operator>` between the two conditions."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"en\",\n  \"request\": {\n    \"bookingDetails\": {\n      \"fromDate\": \"2026-12-15\",\n      \"toDate\": \"2026-12-16\",\n      \"currency\": 520,\n      \"rooms\": {\n        \"@no\": \"1\",\n        \"room\": {\n          \"@runno\": \"0\",\n          \"adultsCode\": 1,\n          \"children\": {\n            \"@no\": \"0\"\n          },\n          \"rateBasis\": -1\n        }\n      }\n    },\n    \"return\": {\n      \"getRooms\": true,\n      \"filters\": {\n        \"@xmlns:a\": \"http://us.dotwconnect.com/xsd/atomicCondition\",\n        \"@xmlns:c\": \"http://us.dotwconnect.com/xsd/complexCondition\",\n        \"noPrice\": true,\n        \"c:condition\": {\n          \"a:condition\": {\n            \"fieldName\": \"hotelId\",\n            \"fieldTest\": \"equals\",\n            \"fieldValues\": {\n              \"fieldValue\": \"455705\"\n            }\n          }\n        }\n      },\n      \"fields\": {\n        \"field\": [\n          \"hotelName\",\n          \"fullAddress\",\n          \"description1\",\n          \"images\"\n        ],\n        \"roomField\": [\n          \"name\",\n          \"roomInfo\"\n        ]\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/dotw/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "dotw",
+                "content"
+              ]
+            },
+            "description": "One hotel per call.\n\n- `fromDate` must be today or later."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "DidaTravel (didahotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples: take real ones from `s_didahotel_master`.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"HotelIDList\": [\n    \"123\",\n    \"456\"\n  ],\n  \"CheckInDate\": \"2027-01-15\",\n  \"CheckOutDate\": \"2027-01-16\",\n  \"IsRealTime\": {\n    \"Value\": true,\n    \"RoomCount\": 1\n  },\n  \"RealTimeOccupancy\": {\n    \"AdultCount\": 1,\n    \"ChildCount\": 0,\n    \"ChildAgeDetails\": []\n  },\n  \"Currency\": \"USD\",\n  \"Nationality\": \"SA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/didahotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "didahotel",
+                "availability"
+              ]
+            },
+            "description": "- At most 50 hotel ids per search; do not send `Header`."
+          },
+          "response": []
+        },
+        {
+          "name": "content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelIds\": [\n    123\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/didahotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "didahotel",
+                "content"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

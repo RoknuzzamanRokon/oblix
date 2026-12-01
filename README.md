@@ -62,3 +62,6 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 - [docs/SECURITY.md](docs/SECURITY.md)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — architecture decision records
 - [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md)
+- [postman/Oblix.postman_collection.json](postman/Oblix.postman_collection.json) — Postman
+  collection of the client API (every supplier's availability and content), built from the
+  "Calling OBLIX" section of each adapter README. Import it, then set the `oblixToken` variable.
