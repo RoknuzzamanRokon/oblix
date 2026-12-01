@@ -20,7 +20,7 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13.5px] transition-colors",
-        active ? "bg-overlay text-ink shadow-[inset_0_0_0_1px_#26282d]" : "text-ink-soft hover:bg-[#121315] hover:text-ink",
+        active ? "bg-overlay text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-soft hover:bg-nav-hover hover:text-ink",
       )}
     >
       <item.icon size={16} strokeWidth={1.8} aria-hidden />
@@ -61,7 +61,7 @@ export function Sidebar() {
     .join("");
 
   return (
-    <aside className="flex w-full flex-col gap-4 border-b border-[#1c1d21] bg-sidebar px-2.5 py-3.5 md:sticky md:top-0 md:h-screen md:w-[232px] md:shrink-0 md:border-r md:border-b-0">
+    <aside className="flex w-full flex-col gap-4 border-b border-line-frame bg-sidebar px-2.5 py-3.5 md:sticky md:top-0 md:h-screen md:w-[232px] md:shrink-0 md:border-r md:border-b-0">
       <div className="flex items-center gap-2.5 px-2 py-1">
         <LogoMark />
         <div className="flex flex-col leading-tight">
@@ -73,11 +73,11 @@ export function Sidebar() {
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="flex items-center gap-2 rounded-lg border border-line-field bg-[#111214] px-2.5 py-1.5 text-left text-[13px] text-ink-subtle transition-colors hover:text-ink-muted"
+        className="flex items-center gap-2 rounded-lg border border-line-field bg-control px-2.5 py-1.5 text-left text-[13px] text-ink-subtle transition-colors hover:text-ink-muted"
       >
         <Search size={14} strokeWidth={2} aria-hidden />
         <span className="flex-1">Search or jump to…</span>
-        <kbd className="rounded border border-[#2a2c31] px-1.5 font-mono text-[11px]">⌘K</kbd>
+        <kbd className="rounded border border-line-dialog px-1.5 font-mono text-[11px]">⌘K</kbd>
       </button>
 
       <nav aria-label="Main" className="flex flex-col gap-0.5">
@@ -95,7 +95,7 @@ export function Sidebar() {
         </div>
       ) : null}
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-[#1c1d21] p-2.5 pb-0">
+      <div className="mt-auto flex items-center gap-2.5 border-t border-line-frame p-2.5 pb-0">
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-line-field text-xs font-semibold text-ink-muted" aria-hidden>
           {initials}
         </span>

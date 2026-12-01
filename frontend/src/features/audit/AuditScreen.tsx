@@ -171,7 +171,7 @@ export function AuditScreen() {
                           <Td className="font-mono text-xs text-ink-subtle">{a.ip_address ?? "—"}</Td>
                         </tr>
                         {expanded ? (
-                          <tr className="bg-[#0c0d0e]">
+                          <tr className="bg-sunken">
                             <td colSpan={6} className="px-5 py-4">
                               <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-[10rem_1fr]">
                                 <dt className="text-ink-subtle">Time</dt>

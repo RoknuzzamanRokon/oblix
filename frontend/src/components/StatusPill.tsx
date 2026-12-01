@@ -61,7 +61,7 @@ export function Chips({ items }: { items: string[] }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       {items.map((i) => (
-        <span key={i} className="rounded border border-line-field bg-[#16171a] px-1.5 font-mono text-[11px] text-ink-subtle">
+        <span key={i} className="rounded border border-line-field bg-chip px-1.5 font-mono text-[11px] text-ink-subtle">
           {i}
         </span>
       ))}

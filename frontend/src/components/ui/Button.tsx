@@ -12,7 +12,7 @@ const BASE =
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-accent text-white hover:bg-accent-hover",
-  secondary: "border border-line-strong bg-[#111214] text-ink hover:bg-overlay",
+  secondary: "border border-line-strong bg-control text-ink hover:bg-overlay",
   ghost: "text-ink-soft hover:bg-overlay hover:text-ink",
   danger: "text-err-text hover:bg-err/10",
 };

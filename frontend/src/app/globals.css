@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
-/* OBLIX dark theme — tokens from the approved mockup (Linear-inspired). */
-@theme {
+/* OBLIX themes. Dark is the default (tokens from the approved mockup, Linear-inspired);
+   light overrides the same tokens under :root[data-theme="light"]. "static" keeps every
+   token in the CSS, as some are read only through var() in inline styles. */
+@theme static {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -12,11 +14,20 @@
   --color-raised: #141516;
   --color-overlay: #18191b;
   --color-hub: #121424;
+  --color-sunken: #0c0d0e;
+  --color-control: #111214;
+  --color-dialog: #121315;
+  --color-nav-hover: #121315;
+  --color-chip: #16171a;
+  --color-selected: #1d1e21;
 
   --color-line: #1f2125;
   --color-line-soft: #1a1b1f;
   --color-line-field: #23252a;
   --color-line-strong: #26282d;
+  --color-line-frame: #1c1d21;
+  --color-line-dialog: #2a2c31;
+  --color-line-hover: #34363c;
 
   --color-ink: #f7f8f8;
   --color-ink-muted: #d0d6e0;
@@ -28,6 +39,7 @@
   --color-accent-hover: #828fff;
   --color-accent-text: #a9b0f2;
   --color-accent-tint: #1c1e33;
+  --color-accent-wash: #17182a;
 
   --color-ok: #27a644;
   --color-ok-text: #4cc46a;
@@ -36,11 +48,65 @@
   --color-err-text: #f07a73;
   --color-prod: #e57350;
   --color-prod-text: #f0936f;
+
+  --color-scrim: rgb(1 1 2 / 0.72);
+  --color-scrim-soft: rgb(1 1 2 / 0.6);
+  --color-shadow: rgb(0 0 0 / 0.55);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #f7f8f9;
+  --color-sidebar: #f3f4f6;
+  --color-field: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #f4f5f7;
+  --color-overlay: #e8eaed;
+  --color-hub: #eef0fb;
+  --color-sunken: #f7f8fa;
+  --color-control: #ffffff;
+  --color-dialog: #ffffff;
+  --color-nav-hover: #eceef1;
+  --color-chip: #f1f2f4;
+  --color-selected: #e6e8ec;
+
+  --color-line: #e3e5e9;
+  --color-line-soft: #eceef1;
+  --color-line-field: #d9dce1;
+  --color-line-strong: #cfd3d9;
+  --color-line-frame: #e3e5e9;
+  --color-line-dialog: #d9dce1;
+  --color-line-hover: #b8bdc5;
+
+  --color-ink: #111317;
+  --color-ink-muted: #2c3038;
+  --color-ink-soft: #444a54;
+  --color-ink-subtle: #656b75;
+  --color-ink-faint: #8c919a;
+
+  --color-accent: #5e6ad2;
+  --color-accent-hover: #4b57c2;
+  --color-accent-text: #4b56c4;
+  --color-accent-tint: #e9ebfb;
+  --color-accent-wash: #eef0fc;
+
+  --color-ok: #18873a;
+  --color-ok-text: #157534;
+  --color-warn: #a66a00;
+  --color-err: #d4392f;
+  --color-err-text: #b92f26;
+  --color-prod: #c8551f;
+  --color-prod-text: #ad4516;
+
+  --color-scrim: rgb(15 17 20 / 0.4);
+  --color-scrim-soft: rgb(15 17 20 / 0.3);
+  --color-shadow: rgb(15 17 20 / 0.16);
 }
 
 html {
   color-scheme: dark;
-  scrollbar-color: #2a2c31 transparent;
+  scrollbar-color: var(--color-line-dialog) transparent;
 }
 
 body {

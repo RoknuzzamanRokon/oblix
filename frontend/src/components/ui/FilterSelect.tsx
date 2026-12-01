@@ -21,7 +21,7 @@ export function FilterSelect({
     <label
       className={cn(
         "relative inline-flex items-center gap-1.5 rounded-lg border border-dashed bg-surface px-2.5 py-1 text-[13px] text-ink-subtle transition-colors hover:text-ink-muted",
-        value ? "border-[#34363c]" : "border-line-field",
+        value ? "border-line-hover" : "border-line-field",
       )}
     >
       {label}
