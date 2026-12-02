@@ -13,10 +13,11 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Header, Request
 from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentClient, DbSession, require_scope
 from app.connection_manager.executor import execute
-from app.connection_manager.resolver import ConnectionResolver
+from app.connection_manager.resolver import ConnectionResolver, Resolution
 from app.core.context import get_request_id
 from app.core.errors import ErrorCode, OblixError
 from app.core.idempotency import IdempotencyStore, body_fingerprint
@@ -107,6 +108,23 @@ def get_connection(
     return result
 
 
+def _resolve(
+    db: Session, ctx: ClientContext, supplier: str, operation: SupplierOperation
+) -> Resolution:
+    """Finds the caller's connection, then gives the database connection back to the pool.
+
+    The supplier call that follows can take as long as the connection timeout (90 s). A
+    request that kept its pooled connection through it let a few slow suppliers use up the
+    whole pool, and every other request then failed with INTERNAL_ERROR after waiting 30 s
+    for one. Nothing is written here, and after this only values already loaded are read.
+    The request log opens a new transaction when it writes.
+    """
+    try:
+        return ConnectionResolver(db).resolve_for_client(ctx, supplier, operation)
+    finally:
+        db.close()
+
+
 def _store(request: Request) -> IdempotencyStore:
     store = getattr(request.app.state, "idempotency_store", None)
     if store is None:
@@ -161,9 +179,7 @@ async def run_operation(
             return response
 
     try:
-        resolution = await run_in_threadpool(
-            ConnectionResolver(db).resolve_for_client, ctx, supplier, operation
-        )
+        resolution = await run_in_threadpool(_resolve, db, ctx, supplier, operation)
         outcome = await execute(resolution, operation, payload)
     except OblixError as exc:
         if idem_key:
