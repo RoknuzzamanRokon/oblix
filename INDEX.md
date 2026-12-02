@@ -7,6 +7,7 @@ Map of modules and important files. Updated with every task.
 |------|---------|
 | `README.md` | Overview and entry point |
 | `STATUS.md` | Completed / in-progress / blocked / next tasks |
+| `DEPLOY.md` | Server setup (systemd, nginx, certbot, cron) and the commands to run after every code change |
 | `docs/ARCHITECTURE.md` | System architecture and module boundaries |
 | `docs/DECISIONS.md` | Architecture decision records (ADR) |
 | `docs/SECURITY.md` | Security controls and secret handling rules |
