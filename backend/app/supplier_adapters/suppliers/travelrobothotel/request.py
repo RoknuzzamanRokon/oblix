@@ -86,7 +86,9 @@ async def call(
         if error_code(data) != INVALID_TOKEN:
             break
         if rejected is not None:
-            raise SupplierAuthError("Travelrobot refused a new token as well (GE0002).")
+            raise SupplierAuthError(
+                "Travelrobot refused a new token as well (GE0002).", supplier_code=INVALID_TOKEN
+            )
         rejected = token
     check_ip(response)
     if status == 429:

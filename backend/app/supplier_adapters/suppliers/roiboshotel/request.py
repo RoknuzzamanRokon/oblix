@@ -22,7 +22,8 @@ Errors come with HTTP 200 in <Errors><Error Code=".." Text=".."/></Errors>:
 - Any other code goes back to the client as it is (NO_AVAIL_FOUND, JP_SEARCH_ACCOMMODATION
   no hotel code known, JP_SEARCH_BOOKDATE past date, REQ_PRACTICE e.g. more than 500
   hotel codes).
-- A SOAP fault (HTTP 500): supplier error carrying its faultstring.
+- A SOAP fault (HTTP 500): supplier error carrying its faultstring; retryable unless the
+  faultcode blames the request (soap:Client).
 """
 
 from __future__ import annotations
@@ -110,15 +111,20 @@ def error_codes(answer: Any) -> set[str]:
     return {str(item.get("@Code")) for item in items if isinstance(item, dict)}
 
 
-def _fault_text(response: httpx.Response) -> str | None:
+def _fault(response: httpx.Response) -> tuple[str, str] | None:
+    """(faultcode, faultstring) of a SOAP fault, or None."""
     try:
         fault = _child(_body(xml_to_dict(response.content)), "Fault")
     except SupplierApiError:
         return None
-    text = _child(fault, "faultstring")
-    if isinstance(text, dict):
-        text = text.get("#text")
-    return str(text).strip()[:FAULT_TEXT_LIMIT] if text else None
+    values = []
+    for name in ("faultcode", "faultstring"):
+        value = _child(fault, name)
+        if isinstance(value, dict):
+            value = value.get("#text")
+        values.append(str(value).strip() if value else "")
+    code, text = values
+    return (code, text[:FAULT_TEXT_LIMIT]) if text else None
 
 
 async def call(
@@ -142,9 +148,17 @@ async def call(
     )
     status = response.status_code
     if status == 500:
-        fault = _fault_text(response)
+        fault = _fault(response)
         if fault:
-            raise SupplierApiError(f"Roibos refused the request: {fault}", supplier_status=500)
+            code, text = fault
+            raise SupplierApiError(
+                f"Roibos refused the request: {text}",
+                supplier_status=500,
+                supplier_code=code,
+                supplier_message=text,
+                # soap:Client: the request is at fault, so the same request fails again.
+                retryable=not code.rsplit(":", 1)[-1].startswith("Client"),
+            )
     if status == 429:
         raise SupplierApiError("Roibos rate limit exceeded.", supplier_status=429)
     check_response(response)

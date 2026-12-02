@@ -114,7 +114,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/mgholiday/availability
 ```
 
 - One city per search: `Country`, `City` and hotel codes of that city.
-- 100 hotels answer about 10 MB, close to OBLIX's limit.
+- 100 hotels answer about 10 MB; OBLIX accepts answers up to 30 MB.
 
 Content (one hotel per call):
 

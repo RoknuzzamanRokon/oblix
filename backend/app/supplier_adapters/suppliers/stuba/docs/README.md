@@ -177,7 +177,7 @@ The connection test fails on any top-level GraphQL error and shows its message.
 |---|---|---|
 | Hotels per search | 100 used (see above) | stuba_rate.py |
 | Searches at the same time | 4 used; 8 gave 42 a minute; 16 about 20% fewer hotels; 32 `ALL_PROCESSES_FAILED` | stuba_rate.py, RUN_RATES.md |
-| Answer size | OBLIX refuses answers over 10 MB (`supplier_max_response_bytes`) | OBLIX settings |
+| Answer size | OBLIX refuses answers over 30 MB (`supplier_max_response_bytes`) | OBLIX settings |
 
 ## Open questions
 

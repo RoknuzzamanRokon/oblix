@@ -19,7 +19,7 @@ _SCALARS = (str, int, float, bool)
 _FORMAT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "gzip"}
 
 # The fixed texts Hotelbeds returns with 401/403 (API reference), mapped to OBLIX's own
-# messages. Matched exactly; the supplier body itself is never passed on.
+# messages. Matched exactly; Hotelbeds' text is not passed on for them.
 _AUTH_ERRORS = {
     "Request signature verification failed": (
         "Hotelbeds rejected the signature. Check the API key and secret, the server clock, "
@@ -63,10 +63,13 @@ def _check(response: httpx.Response) -> None:
         text = _error_text(response)
         if status == 403 and text == "Quota exceeded":
             raise SupplierApiError(
-                "The Hotelbeds quota for this API key is used up.", supplier_status=403
+                "The Hotelbeds quota for this API key is used up.",
+                supplier_status=403,
+                supplier_message=text,
             )
         raise SupplierAuthError(
-            _AUTH_ERRORS.get(text or "", f"Hotelbeds rejected the credentials (HTTP {status}).")
+            _AUTH_ERRORS.get(text or "", f"Hotelbeds rejected the credentials (HTTP {status})."),
+            supplier_status=status,
         )
     if status == 429:
         raise SupplierApiError("Hotelbeds rate limit exceeded.", supplier_status=429)

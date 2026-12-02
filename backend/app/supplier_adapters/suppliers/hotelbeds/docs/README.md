@@ -106,7 +106,7 @@ apps should call `content` from a batch job, not for every search.
 | Rate limit | 429; OBLIX reports it as a supplier error | API reference |
 | Production QPS | 4 requests a second | How to use the Content API |
 | Hotel list page size | up to 1,000 hotels (`from` / `to`) | How to use the Content API |
-| Response size | OBLIX rejects supplier responses over 10 MB (`supplier_max_response_bytes`) | OBLIX |
+| Response size | OBLIX rejects supplier responses over 30 MB (`supplier_max_response_bytes`) | OBLIX |
 
 Better quotas come after certification (dashboard profile progression).
 
@@ -144,14 +144,16 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/hotelbeds/content" \
 
 | Status | Meaning | OBLIX reports |
 |---|---|---|
-| 400 | `INVALID_REQUEST` / `INVALID_DATA` | supplier error, status 400 |
+| 400 | `INVALID_REQUEST` / `INVALID_DATA` (also "hotel codes ... inactive": no rates for those hotels) | supplier error, status 400, with Hotelbeds' `error.code` and `error.message` |
 | 401 | missing header or bad signature | supplier authentication failed |
 | 403 | key not allowed for this API, or quota exceeded | auth failed, or "quota used up" |
 | 429 | rate limit | supplier error, status 429 |
 | 500 | `SYSTEM_ERROR` / `PRODUCT_ERROR` / `CONFIGURATION_ERROR` | supplier error, status 500 |
 | 503, 504 | overload or timeout | retried for availability and content when the connection allows retries |
 
-OBLIX never passes the Hotelbeds error body to the client; only the status code. For 401
+OBLIX never passes the whole Hotelbeds error body to the client. An error carries the
+status, Hotelbeds' `error.code` (`details.supplier_code`) and at most 300 characters of
+`error.message` (`details.supplier_message`, credentials masked). For 401
 and 403 it matches Hotelbeds' fixed texts ("Request signature verification failed",
 "Authorization field missing", "Access to this API has been disallowed") and returns its
 own explanation of each (`../request.py`).

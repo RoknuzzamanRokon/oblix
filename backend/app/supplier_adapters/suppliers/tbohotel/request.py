@@ -43,12 +43,13 @@ def status(data: Any) -> tuple[int | None, str]:
     return number, str(block.get("Description") or "")
 
 
-def _auth_error(description: str) -> SupplierAuthError:
+def _auth_error(description: str, supplier_code: str | None = None) -> SupplierAuthError:
     if "whitelist" in description.casefold():
         return SupplierAuthError(
-            "TBO blocked the request: this server's IP address is not whitelisted at TBO."
+            "TBO blocked the request: this server's IP address is not whitelisted at TBO.",
+            supplier_code=supplier_code,
         )
-    return SupplierAuthError("TBO rejected the user name or password.")
+    return SupplierAuthError("TBO rejected the user name or password.", supplier_code=supplier_code)
 
 
 def check(response: httpx.Response) -> None:
@@ -69,10 +70,12 @@ async def post(
     data = parse_json_body(response)
     code, description = status(data)
     if code == AUTH_FAILED:
-        raise _auth_error(description)
+        raise _auth_error(description, str(code))
     if code == ACCOUNT_BLOCKED:
         raise SupplierApiError(
             "TBO blocked the account (error 402, outstanding invoices); TBO has to unblock it.",
             supplier_status=response.status_code,
+            supplier_code=str(code),
+            supplier_message=description,
         )
     return AdapterResult(data=data, supplier_status=response.status_code)

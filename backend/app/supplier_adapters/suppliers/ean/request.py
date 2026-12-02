@@ -5,7 +5,8 @@ becomes a repeated parameter (property_id=1&property_id=2), which is how Rapid t
 several properties.
 
 Rapid's error bodies carry a `fields` list that repeats the API key (noted in
-cache-rate-supplier); OBLIX never passes error bodies on anyway.
+cache-rate-supplier). OBLIX never passes the body on: an error carries only the
+reason fields (`type`, `message`), never `fields`.
 """
 
 from __future__ import annotations

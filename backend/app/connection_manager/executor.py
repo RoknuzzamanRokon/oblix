@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.connection_manager.error_scrub import scrub_error
 from app.connection_manager.http_client import SupplierHttpClient
 from app.connection_manager.resolver import Resolution
 from app.core.errors import OblixError
@@ -44,7 +45,8 @@ async def execute(
     ) as http:
         try:
             result = await resolution.adapter.execute(operation, connection, payload, http)
-        except OblixError:
+        except OblixError as exc:
+            scrub_error(exc, connection.secrets)
             raise
         except Exception as exc:  # adapter bug or unexpected supplier data
             logger.error(
@@ -55,7 +57,9 @@ async def execute(
                     "error": type(exc).__name__,
                 },
             )
-            raise SupplierApiError("The supplier response could not be processed.") from exc
+            raise SupplierApiError(
+                "The supplier response could not be processed.", retryable=False
+            ) from exc
         attempts = http.attempts
     return ExecutionResult(
         result=result,

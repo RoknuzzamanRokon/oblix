@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.connection_manager.error_scrub import scrub_error
 from app.connection_manager.http_client import SupplierHttpClient
 from app.connection_manager.resolver import ConnectionResolver
 from app.core.errors import OblixError
@@ -20,8 +21,20 @@ from app.services import audit_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import AdminContext
 from app.supplier_adapters.base.auth import strategy_for
+from app.supplier_adapters.base.connection import ResolvedConnection
 
 logger = logging.getLogger("oblix.connection_test")
+
+
+def _with_supplier_reason(exc: OblixError) -> str:
+    """The error message, followed by the supplier's own code and words when it gave any."""
+    details = exc.details if isinstance(exc.details, dict) else {}
+    reason = " ".join(
+        str(part)
+        for part in (details.get("supplier_code"), details.get("supplier_message"))
+        if part and str(part) not in exc.message
+    )
+    return f"{exc.message} Supplier: {reason}" if reason else exc.message
 
 
 class ConnectionTestService:
@@ -33,6 +46,7 @@ class ConnectionTestService:
         status: str = "failed"
         code: str | None = None
         message: str | None = None
+        connection: ResolvedConnection | None = None
         try:
             resolution = await run_in_threadpool(
                 ConnectionResolver(self.db).resolve_profile, profile, None
@@ -46,7 +60,9 @@ class ConnectionTestService:
                 message = await resolution.adapter.test_connection(connection, http)
             status = "success"
         except OblixError as exc:
-            code, message = exc.code.value, exc.message
+            if connection is not None:
+                scrub_error(exc, connection.secrets)
+            code, message = exc.code.value, _with_supplier_reason(exc)
         except Exception as exc:  # never leak internals
             logger.error("connection test crashed", extra={"error": type(exc).__name__})
             code, message = "INTERNAL_ERROR", "The connection test failed unexpectedly."

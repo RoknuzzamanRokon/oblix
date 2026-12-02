@@ -146,7 +146,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/didahotel/content" \
 |---|---|---|
 | Hotel ids per search | 50 (API maximum) | didahotel_rate.py |
 | Searches at the same time | 8 used; 4 gave about 40 a minute, 8: 90, 16: 180, 24 / 32: 210; 250 searches in a row at 16: no errors, no rate limit | didahotel_rate.py, RUN_RATES.md |
-| Answer size | about 0.4 MB gzip per search of 50 hotels; OBLIX refuses answers over 10 MB (uncompressed) | didahotel_rate.py, OBLIX settings |
+| Answer size | about 0.4 MB gzip per search of 50 hotels; OBLIX refuses answers over 30 MB (uncompressed) | didahotel_rate.py, OBLIX settings |
 
 ## Open questions
 

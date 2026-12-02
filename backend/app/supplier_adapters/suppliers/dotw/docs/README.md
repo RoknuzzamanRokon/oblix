@@ -257,7 +257,7 @@ DOTW answers HTTP 200 for its own errors: `<request><successful>FALSE</successfu
 |---|---|---|
 | Hotel ids per search | 50 (documented maximum) | dotw_rate.py |
 | Searches at the same time | 8 used; 4 gave about 140 a minute, 8: 230, 16: 390, no 900 / 901 errors | dotw_rate.py, RUN_RATES.md |
-| Answer size | 10 to 50 KB per search of 50 hotels; OBLIX refuses answers over 10 MB | dotw_rate.py, OBLIX settings |
+| Answer size | 10 to 50 KB per search of 50 hotels; OBLIX refuses answers over 30 MB | dotw_rate.py, OBLIX settings |
 
 ## Open questions
 

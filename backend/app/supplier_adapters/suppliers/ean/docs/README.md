@@ -121,7 +121,9 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ean/content" \
 | 429 | supplier error, rate limit |
 | other 4xx / 5xx | supplier error with the status code |
 
-Rapid's error bodies repeat the API key in `fields`; OBLIX never passes error bodies on.
+Rapid's error bodies repeat the API key in `fields`. OBLIX never passes the body on: an
+error carries only Rapid's `type` (`details.supplier_code`) and `message`
+(`details.supplier_message`, at most 300 characters, credentials masked).
 
 ## Limits
 

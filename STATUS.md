@@ -31,6 +31,7 @@ Last updated: 2026-11-28 — MVP release candidate `v0.1.0-rc.1` + UI rebuild an
 - U1–U6 UI rebuild from the approved mockups — dark design tokens, shell (sidebar counts, breadcrumbs, command palette), overview, clients, suppliers, connections (resolution path, write-only credentials dialog), tokens, audit log, administrators; list APIs return the extra facts the screens need (usage, readiness, last test, adapter state, token status filter)
 - U7 Live traffic — `client_request_logs` (migration 0011) written on every client API call (call facts only), `GET /admin/clients/{id}/traffic`, animated `/traffic` page, `prune-request-logs` CLI (232 tests)
 - U8 Verification — backend tests, ruff, mypy; frontend lint, typecheck, build; 28-check smoke run through the Next.js proxy with the mock supplier (seed, client calls, traffic, every page)
+- Supplier error details — every supplier error carries `details.retryable`, the supplier's status (rate limits inside HTTP 200 answers as 429, temporary failures as 503), `supplier_code` and a scrubbed 300-character `supplier_message`; failed calls keep `supplier_status` in the traffic log; supplier answers up to 30 MB
 
 ## In progress
 - —
@@ -39,7 +40,7 @@ Last updated: 2026-11-28 — MVP release candidate `v0.1.0-rc.1` + UI rebuild an
 - T23 TBO adapter as soon as the API documentation and sandbox credentials arrive, then tag `v0.1.0`
 - Phase 11: more suppliers and operations
 - Visual review of the rebuilt UI in a browser (no browser in the build VM)
-- Schedule `prune-request-logs` (for example daily, 30 days) when deploying
+- Schedule `prune-request-logs` daily on the server (7 days for clients with large search runs)
 - Phase 12: MySQL rehearsal, backups, key-rotation drill, HTTPS deployment (Linux), monitoring,
   load tests, security review; move rate limiter and idempotency store to Redis/DB before
   running more than one backend instance

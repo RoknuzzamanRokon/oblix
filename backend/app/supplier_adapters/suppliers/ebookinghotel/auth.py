@@ -19,8 +19,9 @@ import hashlib
 import time
 from dataclasses import dataclass
 
+from app.supplier_adapters.base.adapter import http_error
 from app.supplier_adapters.base.connection import ResolvedConnection
-from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierAuthError
+from app.supplier_adapters.base.exceptions import SupplierAuthError
 from app.supplier_adapters.base.http import SupplierHttp
 
 # Credential keys stored per connection (dashboard > connection > Credentials).
@@ -54,11 +55,12 @@ async def _fetch(connection: ResolvedConnection, http: SupplierHttp, scope: str)
     )
     # 401 invalid_client = wrong user name or password; 400 = malformed credentials or scope.
     if response.status_code in (400, 401):
-        raise SupplierAuthError("eBookingCenter rejected the user name or password.")
-    if response.status_code != 200:
-        raise SupplierApiError(
-            "eBookingCenter's token service failed.", supplier_status=response.status_code
+        raise SupplierAuthError(
+            "eBookingCenter rejected the user name or password.",
+            supplier_status=response.status_code,
         )
+    if response.status_code != 200:
+        raise http_error(response, "eBookingCenter's token service failed.")
     try:
         body = response.json()
         value = str(body["access_token"])

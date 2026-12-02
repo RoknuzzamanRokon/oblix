@@ -83,12 +83,15 @@ async def post(
             await asyncio.sleep(LOGIN_RETRY_WAIT)
     if code == AUTH_FAILED:
         raise SupplierAuthError(
-            "MG Holiday rejected the agency code, user name or password (asked twice)."
+            "MG Holiday rejected the agency code, user name or password (asked twice).",
+            supplier_code=code,
         )
     if code == NO_CREDIT:
         raise SupplierApiError(
             "MG Holiday says the account has no credit balance (JRVXML210); MG has to "
             "fix the account.",
             supplier_status=response.status_code,
+            supplier_code=code,
+            supplier_message=data.get("errorMessage"),
         )
     return AdapterResult(data=data, supplier_status=response.status_code)

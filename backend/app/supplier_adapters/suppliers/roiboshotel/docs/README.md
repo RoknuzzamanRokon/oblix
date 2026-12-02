@@ -169,7 +169,7 @@ Juniper answers HTTP 200 for its own errors: `<Errors><Error Code=".." Text=".."
 |---|---|---|
 | Hotel codes per search | 500 (API); 100 used | roiboshotel_rate.py |
 | Searches at the same time | 8 used; 4 gave 39 a minute, 8: 68, 16: 76, 24: 130 with about 5% fewer hotels; no errors | roiboshotel_rate.py, RUN_RATES.md |
-| Answer size | OBLIX refuses answers over 10 MB; 100 hotels answered about 1.2 MB | OBLIX settings, roiboshotel_rate.py |
+| Answer size | OBLIX refuses answers over 30 MB; 100 hotels answered about 1.2 MB | OBLIX settings, roiboshotel_rate.py |
 
 ## Open questions
 

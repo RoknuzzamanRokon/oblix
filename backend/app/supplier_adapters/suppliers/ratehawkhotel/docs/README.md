@@ -130,7 +130,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/ratehawkhotel/content"
 |---|---|---|
 | Search requests | 150 a minute (cache-rate-supplier keeps to about 133) | ratehawkhotel_rate.py |
 | Hotel ids per search | 300 | ratehawkhotel_rate.py |
-| Response size | OBLIX rejects supplier responses over 10 MB | OBLIX |
+| Response size | OBLIX rejects supplier responses over 30 MB | OBLIX |
 
 ## Open questions
 

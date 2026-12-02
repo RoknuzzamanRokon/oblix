@@ -86,7 +86,7 @@ an unknown path answers `HttpRequestRouteNotFound`.
   about as fast (cache-rate-supplier's note). A client that needs only the cheapest
   offer can send true.
 - 1000 hotels per search: about 5 s and 3.7 MB, no hotel lost against 10 x 100. 2000:
-  8 s and 12.7 MB, **more than OBLIX accepts** (10 MB, `supplier_max_response_bytes`).
+  8 s and 12.7 MB (OBLIX accepts up to 30 MB, `supplier_max_response_bytes`).
 - Answer: `{"header": {"success", "messages"}, "body": {"hotels": [{"id", "provider",
   "offers": [{"isAvailable", "price": {"amount", "currency"}, "rooms": [{"roomName",
   "boardName", "boardGroups"}]}]}]}}`.
@@ -152,7 +152,7 @@ Paximum answers HTTP 200 for its own errors: `{"header": {"success": false, "mes
 | Hotels per search | 1000 used (see above) | paximumhotel_rate.py |
 | Searches at the same time | 4 used; 8 about 120 a minute, 16 about 210, no errors | paximumhotel_rate.py, RUN_RATES.md |
 | Token | valid 2 hours, kept 90 minutes | paximumhotel_rate.py |
-| Answer size | OBLIX refuses answers over 10 MB | OBLIX settings |
+| Answer size | OBLIX refuses answers over 30 MB | OBLIX settings |
 
 ## Open questions
 

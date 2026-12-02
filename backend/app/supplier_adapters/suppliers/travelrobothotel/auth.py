@@ -49,7 +49,7 @@ IP_REFUSED = (
 
 def check_ip(response: httpx.Response) -> None:
     if response.status_code == 403:
-        raise SupplierAuthError(IP_REFUSED)
+        raise SupplierAuthError(IP_REFUSED, supplier_status=403)
 
 
 def describe(data: Any) -> str:
@@ -91,9 +91,13 @@ async def _create(connection: ResolvedConnection, http: SupplierHttp) -> _Token:
     data = parse_json_body(response)
     code = error_code(data)
     if code == WRONG_CREDENTIALS:
-        raise SupplierAuthError("Travelrobot rejected the channel code or password.")
+        raise SupplierAuthError(
+            "Travelrobot rejected the channel code or password.", supplier_code=code
+        )
     if code is not None:
-        raise SupplierApiError(f"Travelrobot token request failed: {describe(data)}")
+        raise SupplierApiError(
+            f"Travelrobot token request failed: {describe(data)}", supplier_code=code
+        )
     result = data.get("Result") if isinstance(data, dict) else None
     token = result.get("TokenCode") if isinstance(result, dict) else None
     if not token:

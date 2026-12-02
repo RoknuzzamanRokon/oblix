@@ -750,7 +750,7 @@
                 "availability"
               ]
             },
-            "description": "- One city per search: `Country`, `City` and hotel codes of that city.\n- 100 hotels answer about 10 MB, close to OBLIX's limit."
+            "description": "- One city per search: `Country`, `City` and hotel codes of that city.\n- 100 hotels answer about 10 MB; OBLIX accepts answers up to 30 MB."
           },
           "response": []
         },
@@ -1062,7 +1062,7 @@
                 "availability"
               ]
             },
-            "description": "- Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.\n- At most 100 hotels per search.\n- 100 hotels answer about 10 MB, close to OBLIX's limit: when OBLIX answers \"The\n  supplier response is too large.\", send fewer hotels."
+            "description": "- Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.\n- At most 100 hotels per search.\n- 100 hotels answer about 10 MB (OBLIX's limit is 30 MB): when OBLIX answers \"The\n  supplier response is too large.\", send fewer hotels."
           },
           "response": []
         },

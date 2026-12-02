@@ -72,7 +72,9 @@ async def rate_call(
     _check(response, "DidaTravel rejected the client ID or license key.")
     data = parse_json_body(response)
     if rate_error_code(data) == WRONG_LOGIN:
-        raise SupplierAuthError("DidaTravel rejected the client ID or license key (2017).")
+        raise SupplierAuthError(
+            "DidaTravel rejected the client ID or license key (2017).", supplier_code=WRONG_LOGIN
+        )
     return AdapterResult(data=data, supplier_status=response.status_code)
 
 

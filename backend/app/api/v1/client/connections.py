@@ -168,6 +168,7 @@ async def run_operation(
     except OblixError as exc:
         if idem_key:
             _store(request).abandon(idem_key)
+        details = exc.details if isinstance(exc.details, dict) else {}
         await run_in_threadpool(
             record,
             db,
@@ -179,6 +180,7 @@ async def run_operation(
             http_status=exc.status_code,
             latency_ms=_ms(started),
             error_code=exc.code,
+            supplier_status=details.get("supplier_status"),
             request_id=get_request_id(),
         )
         logger.info(
@@ -188,6 +190,9 @@ async def run_operation(
                 "supplier": supplier.lower(),
                 "operation": operation.value,
                 "code": exc.code,
+                "supplier_status": details.get("supplier_status"),
+                "supplier_code": details.get("supplier_code"),
+                "retryable": details.get("retryable"),
             },
         )
         raise

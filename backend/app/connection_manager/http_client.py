@@ -36,7 +36,9 @@ _BACKOFF_BASE = 0.2
 
 class BlockedDestinationError(SupplierApiError):
     def __init__(self) -> None:
-        super().__init__("The supplier destination is not allowed by OBLIX policy.")
+        super().__init__(
+            "The supplier destination is not allowed by OBLIX policy.", retryable=False
+        )
 
 
 async def _resolve_ips(host: str, port: int, family: int = socket.AF_UNSPEC) -> list[str]:
@@ -97,7 +99,9 @@ class SupplierHttpClient:
             port = url.port or (443 if url.scheme == "https" else 80)
             ips = await _resolve_ips(host, port, self._family)
         except OSError as exc:
-            raise SupplierApiError("The supplier host could not be resolved.") from exc
+            raise SupplierApiError(
+                "The supplier host could not be resolved.", retryable=True
+            ) from exc
         if not ips or not all(is_public_ip(ip) for ip in ips):
             raise BlockedDestinationError()
 
@@ -145,7 +149,9 @@ class SupplierHttpClient:
                 if attempt < max_attempts:
                     await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
                     continue
-                raise SupplierApiError("Could not connect to the supplier.") from exc
+                raise SupplierApiError(
+                    "Could not connect to the supplier.", retryable=True
+                ) from exc
 
             self._log(request, response.status_code, started, attempt, None)
             if response.status_code in RETRYABLE_STATUS and attempt < max_attempts:
@@ -153,9 +159,13 @@ class SupplierHttpClient:
                 await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
                 continue
             if len(response.content) > self.settings.supplier_max_response_bytes:
-                raise SupplierApiError("The supplier response is too large.")
+                raise SupplierApiError(
+                    "The supplier response is too large. Ask for less (fewer hotels).",
+                    supplier_status=response.status_code,
+                    retryable=False,
+                )
             return response
-        raise SupplierApiError("The supplier request failed.")  # pragma: no cover
+        raise SupplierApiError("The supplier request failed.", retryable=True)  # pragma: no cover
 
     def _log(
         self,

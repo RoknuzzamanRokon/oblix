@@ -100,8 +100,8 @@ key, or a body without the object is refused before any call.
 - `ShowMultipleRate` "true": with "false" Travelrobot gives only the cheapest alternative
   of each hotel (17 of 33 hotels lost RO or BB, test 2026-11-12).
 - One search takes **11 to 20 s** whatever its size (up to 61 s with 12 at the same
-  time), and 100 hotels answered **about 10 MB**, OBLIX's answer limit
-  (`supplier_max_response_bytes`). Set the connection's timeout to 90 s, and send fewer
+  time), and 100 hotels answered **about 10 MB** (OBLIX accepts up to 30 MB,
+  `supplier_max_response_bytes`). Set the connection's timeout to 90 s, and send fewer
   hotels when an answer is refused as too large.
 - Answer: `{"HasError": false, "Result": {"Hotels": [{"Hotel": {"HotelCode"}, "Rooms":
   [{"RoomAlternatives": [{"BoardCode", "RoomName", "TotalAmount", "CurrencyCode"}]}]}]}}`.
@@ -136,7 +136,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/travelrobothotel/avail
 
 - Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.
 - At most 100 hotels per search.
-- 100 hotels answer about 10 MB, close to OBLIX's limit: when OBLIX answers "The
+- 100 hotels answer about 10 MB (OBLIX's limit is 30 MB): when OBLIX answers "The
   supplier response is too large.", send fewer hotels.
 
 Content (one hotel per call):
@@ -168,7 +168,7 @@ Travelrobot answers HTTP 200 for its own errors: `{"HasError": true, "ErrorCode"
 | Hotels per search | 100 (API maximum) | travelrobothotel_rate.py |
 | Searches at the same time | 8 used; 4 gave 12 a minute, 8: 17, 12: 22, 16: 38; no errors | travelrobothotel_rate.py, RUN_RATES.md |
 | Token | valid 120 minutes, kept 90 | travelrobothotel_rate.py |
-| Answer size | OBLIX refuses answers over 10 MB; 100 hotels answered about 10 MB | OBLIX settings, travelrobothotel_rate.py |
+| Answer size | OBLIX refuses answers over 30 MB; 100 hotels answered about 10 MB | OBLIX settings, travelrobothotel_rate.py |
 
 ## Open questions
 

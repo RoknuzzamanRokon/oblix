@@ -136,7 +136,10 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/agoda/content" \
 | Feed | 401 with `<error><message>API Key is invalid</message></error>` | authentication failed |
 | Feed | an `<error>` element on any other status | supplier error with the feed's code |
 
-OBLIX never passes Agoda's error text to the client.
+For authentication failures OBLIX returns its own explanation, not Agoda's text. Other
+errors carry Agoda's code (`details.supplier_code`, `errorMessage.id` or the feed's code)
+and at most 300 characters of its message (`details.supplier_message`, credentials
+masked), so a client can tell, for example, "no rooms" from a broken request.
 
 ## Limits
 
@@ -144,7 +147,7 @@ OBLIX never passes Agoda's error text to the client.
 |---|---|---|
 | Availability request rate | cache-rate-supplier keeps to 20 requests a second, 4 at a time | agoda_rate.py |
 | Property ids per availability call | 100 (30 to get every room) | agoda_rate.py |
-| Response size | OBLIX rejects supplier responses over 10 MB | OBLIX |
+| Response size | OBLIX rejects supplier responses over 30 MB | OBLIX |
 
 ## Open questions
 

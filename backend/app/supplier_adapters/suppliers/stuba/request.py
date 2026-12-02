@@ -73,8 +73,11 @@ def check(response: httpx.Response) -> None:
     if status in (401, 403):
         raise SupplierAuthError("TravelgateX rejected the API key.")
     if status in REFUSED_STATUSES:
+        text = refused_text(response)
         raise SupplierApiError(
-            f"TravelgateX refused the request: {refused_text(response)}", supplier_status=status
+            f"TravelgateX refused the request: {text}",
+            supplier_status=status,
+            supplier_message=text,
         )
     if status == 429:
         raise SupplierApiError("TravelgateX rate limit exceeded.", supplier_status=429)

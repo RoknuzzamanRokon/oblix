@@ -12,8 +12,9 @@ JSON in xmltodict's shape. Agency, User and Password are removed from the answer
 Header.
 
 GoGlobal reports errors with HTTP 200, in Main/Error. 104 (bad credentials) and 219
-(search rate limit) become OBLIX errors; any other code goes back to the client as it
-is, because it is about the client's request (144 too many hotels, 220 too many cities).
+(search rate limit, reported as supplier_status 429, retryable) become OBLIX errors; any
+other code goes back to the client as it is, because it is about the client's request
+(144 too many hotels, 220 too many cities).
 """
 
 from __future__ import annotations
@@ -27,7 +28,11 @@ import httpx
 from app.core.errors import ErrorCode, OblixError
 from app.supplier_adapters.base.adapter import AdapterResult, check_response
 from app.supplier_adapters.base.connection import ResolvedConnection
-from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierAuthError
+from app.supplier_adapters.base.exceptions import (
+    RATE_LIMIT_STATUS,
+    SupplierApiError,
+    SupplierAuthError,
+)
 from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.base.xml_body import dict_to_xml, parse_xml_body, xml_to_dict
 from app.supplier_adapters.suppliers.goglobal.auth import CREDENTIAL_FIELDS, header_xml
@@ -109,17 +114,19 @@ def _result(response: httpx.Response) -> Any:
     raise SupplierApiError("GoGlobal returned an answer without a result.")
 
 
-def _error_code(data: Any) -> str:
-    """Main/Error of a JSON answer ({"Code": ...}) or of an XML one ({"@code": ...})."""
+def _error(data: Any) -> tuple[str, str]:
+    """(code, text) of Main/Error in a JSON answer ({"Code": .., "Message": ..}) or an
+    XML one ({"@code": .., "#text": ..}); empty strings without an error."""
     if not isinstance(data, dict):
-        return ""
+        return "", ""
     root = data.get("Root")
     main = (root if isinstance(root, dict) else data).get("Main")
     error = main.get("Error") if isinstance(main, dict) else None
     if isinstance(error, dict):
         code = error.get("Code", error.get("@code"))
-        return str(code) if code is not None else ""
-    return ""
+        text = error.get("Message", error.get("#text"))
+        return (str(code) if code is not None else ""), (str(text) if text is not None else "")
+    return "", ""
 
 
 def _without_credentials(data: Any) -> Any:
@@ -153,9 +160,16 @@ async def call(
     )
     check_response(response)
     data = _result(response)
-    code = _error_code(data)
+    code, text = _error(data)
     if code == "104":
-        raise SupplierAuthError("GoGlobal rejected the agency, user name or password.")
+        raise SupplierAuthError(
+            "GoGlobal rejected the agency, user name or password.", supplier_code=code
+        )
     if code == "219":
-        raise SupplierApiError("GoGlobal search rate limit reached; try again shortly.")
+        raise SupplierApiError(
+            "GoGlobal search rate limit reached; try again shortly.",
+            supplier_status=RATE_LIMIT_STATUS,
+            supplier_code=code,
+            supplier_message=text,
+        )
     return AdapterResult(data=_without_credentials(data), supplier_status=response.status_code)

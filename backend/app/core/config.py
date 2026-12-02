@@ -82,7 +82,9 @@ class Settings(BaseSettings):
     # --- Outbound supplier calls -------------------------------------------------
     # Resolve supplier host names and refuse private / link-local / reserved addresses.
     ssrf_dns_check: bool = True
-    supplier_max_response_bytes: int = 10 * 1024 * 1024
+    # Largest supplier answer accepted (after decompression). One Travelrobot search of
+    # 100 hotels is about 10 MB. Override with OBLIX_SUPPLIER_MAX_RESPONSE_BYTES.
+    supplier_max_response_bytes: int = 30 * 1024 * 1024
 
     # Proxies whose X-Forwarded-For header is trusted (Next.js dev server runs locally).
     trusted_proxies: list[str] = Field(default_factory=lambda: ["127.0.0.1", "::1"])

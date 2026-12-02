@@ -19,7 +19,7 @@ _ENCODING = {"Accept-Encoding": "gzip"}
 _SCALARS = (str, int, float, bool)
 
 # errorMessage.id on a 401 from the Lite API (agoda_rate.py and a live check). Matched
-# exactly; Agoda's own text is never passed on.
+# exactly; Agoda's own text is not passed on for them.
 _API_AUTH_ERRORS = {
     "101": "Agoda does not recognise the site ID.",
     "102": "Agoda does not recognise the API key.",
@@ -127,9 +127,13 @@ async def call_feed(
     if error is not None:
         code = str(error.get("code") or "")
         if code in ("401", "403"):
-            raise SupplierAuthError("Agoda rejected the site ID or API key for the content feed.")
+            raise SupplierAuthError(
+                "Agoda rejected the site ID or API key for the content feed.", supplier_code=code
+            )
         raise SupplierApiError(
             "The Agoda content feed returned an error.",
             supplier_status=int(code) if code.isdigit() else response.status_code,
+            supplier_code=code,
+            supplier_message=error.get("message"),
         )
     return AdapterResult(data=data, supplier_status=response.status_code)

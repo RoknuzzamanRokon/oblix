@@ -37,7 +37,11 @@ from typing import Any
 from app.core.errors import ErrorCode, OblixError
 from app.supplier_adapters.base.adapter import AdapterResult, check_response
 from app.supplier_adapters.base.connection import ResolvedConnection
-from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierAuthError
+from app.supplier_adapters.base.exceptions import (
+    RATE_LIMIT_STATUS,
+    SupplierApiError,
+    SupplierAuthError,
+)
 from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.base.xml_body import dict_to_xml, parse_xml_body
 from app.supplier_adapters.suppliers.dotw.auth import customer_login
@@ -115,15 +119,20 @@ async def call(
         code, details = error
         if code in WRONG_LOGIN:
             raise SupplierAuthError(
-                f"DOTW rejected the username, password or company code (error {code})."
+                f"DOTW rejected the username, password or company code (error {code}).",
+                supplier_code=code,
             )
         if code == IP_REFUSED:
             raise SupplierAuthError(
                 "DOTW refused this server's IP address (error 31): DOTW must whitelist the "
-                "OBLIX server's IPv4 address."
+                "OBLIX server's IPv4 address.",
+                supplier_code=code,
             )
         if code in RATE_LIMITED:
             raise SupplierApiError(
-                f"DOTW search limit exceeded (error {code}: {details}).", supplier_status=429
+                f"DOTW search limit exceeded (error {code}: {details}).",
+                supplier_status=RATE_LIMIT_STATUS,
+                supplier_code=code,
+                supplier_message=details,
             )
     return AdapterResult(data={"result": result}, supplier_status=response.status_code)
