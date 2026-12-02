@@ -162,7 +162,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
 | `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |
 | `src/features/traffic/LiveTraffic.tsx` | Animated request flow, summary, live feed, problems; 2.5 s polling, pause, reduced motion |
-| `src/features/playground/` | `PlaygroundScreen` (token check, supplier/operation, hotel ids, editable body, Send/Cancel), `templates.ts` (each supplier's body, as in the Postman collection), `code.ts` (Python and curl snippets, XML view), `clientCall.ts` (bearer-token fetch, no cookie), `ResponseView` |
+| `src/features/playground/` | `PlaygroundScreen` (token check, supplier/operation, hotel ids, editable body, Send/Cancel), `templates.ts` (each supplier's body, as in the Postman collection), `code.ts` (Python and curl snippets, XML view), `clientCall.ts` (bearer-token fetch, no cookie), `ResponseView`, `summaryReaders.ts` (each supplier's availability answer read into offers, with cache-rate-supplier's RO / BB rules), `summary.ts` + `SummaryView` (hotels, offers, room types, boards, RO / BB min and max per currency and per hotel) |
 | `src/features/auth/` | `AuthProvider` (`useAuth()`: `admin`, `can()`, `logout()`), `LoginForm`, `RequirePermission`/`NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
 | `src/lib/hooks/useApi.ts` | `useApi()` GET hook, `useDebounced()`, `buildQuery()` |

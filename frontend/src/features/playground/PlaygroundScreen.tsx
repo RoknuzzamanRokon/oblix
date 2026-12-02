@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/Switch";
 import { clientCall, errorOf, type ClientReply } from "@/features/playground/clientCall";
 import { curlSnippet, prettyJson, pythonSnippet } from "@/features/playground/code";
 import { ResponseView } from "@/features/playground/ResponseView";
+import type { SummaryContext } from "@/features/playground/summary";
 import { OPERATIONS, SUPPLIERS, supplierTemplate, type Operation, type Stay } from "@/features/playground/templates";
 import type { ClientConnection, ClientConnectionList, ClientMe } from "@/types/client";
 
@@ -42,6 +43,13 @@ function splitIds(text: string): string[] {
 function count(text: string, min: number, max: number): number {
   const n = Number.parseInt(text, 10);
   return Number.isNaN(n) ? min : Math.min(max, Math.max(min, n));
+}
+
+/** Calls onTick with the seconds since the start, every 0.1 s, until the returned stop is called. */
+function stopwatch(onTick: (seconds: number) => void): () => void {
+  const started = performance.now();
+  const timer = window.setInterval(() => onTick((performance.now() - started) / 1000), 100);
+  return () => window.clearInterval(timer);
 }
 
 function failure(reply: ClientReply): string {
@@ -100,7 +108,7 @@ function Playground() {
 
   const [sending, setSending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [reply, setReply] = useState<{ reply: ClientReply; name: string; n: number } | null>(null);
+  const [reply, setReply] = useState<{ reply: ClientReply; name: string; n: number; context: SummaryContext } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const sent = useRef(0);
@@ -180,12 +188,20 @@ function Playground() {
     }
   }
 
+  /** What the Summary of the answer needs to know about this request. */
+  const context: SummaryContext | null = body && {
+    supplier: option.slug,
+    operation: op,
+    request: body,
+    asked: edited === null ? (opTemplate?.single ? ids.slice(0, 1) : ids) : null,
+    nights: edited === null && opTemplate?.stay && !dateError ? stay.nights : null,
+  };
+
   async function send() {
-    if (!body) return;
+    if (!body || !context) return;
     const controller = new AbortController();
     abort.current = controller;
-    const started = performance.now();
-    const timer = window.setInterval(() => setElapsed((performance.now() - started) / 1000), 100);
+    const stop = stopwatch(setElapsed);
     setSending(true);
     setElapsed(0);
     setSendError(null);
@@ -193,11 +209,11 @@ function Playground() {
     try {
       const result = await clientCall(path, token.trim(), { method: "POST", body: JSON.stringify(body), signal: controller.signal });
       sent.current += 1;
-      setReply({ reply: result, name: `${option.slug}-${op}`, n: sent.current });
+      setReply({ reply: result, name: `${option.slug}-${op}`, n: sent.current, context });
     } catch {
       setSendError(controller.signal.aborted ? "Cancelled." : "Cannot reach the OBLIX API.");
     } finally {
-      window.clearInterval(timer);
+      stop();
       abort.current = null;
       setSending(false);
     }
@@ -440,7 +456,7 @@ function Playground() {
         {sendError ? (
           <ErrorBanner message={sendError} />
         ) : reply ? (
-          <ResponseView key={reply.n} reply={reply.reply} name={reply.name} />
+          <ResponseView key={reply.n} reply={reply.reply} name={reply.name} context={reply.context} />
         ) : sending ? (
           <Loading rows={5} label="Waiting for the answer" />
         ) : (

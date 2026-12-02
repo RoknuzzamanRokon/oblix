@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/Button";
 import { Segmented, type SegmentOption } from "@/components/ui/Segmented";
 import { looksLikeXml, toXml } from "@/features/playground/code";
 import { errorOf, formatBytes, type ClientReply } from "@/features/playground/clientCall";
+import { summarizeAnswer, type SummaryContext } from "@/features/playground/summary";
+import { SummaryView } from "@/features/playground/SummaryView";
 import type { OperationResponse } from "@/types/client";
 
 /** More than this many characters on screen makes the browser slow; the rest is in Download. */
 const SHOWN_LIMIT = 1_000_000;
 
-type View = "data" | "xml" | "full";
+type View = "summary" | "data" | "xml" | "full";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -31,21 +33,24 @@ function success(reply: ClientReply): OperationResponse | null {
 
 function render(reply: ClientReply, view: View): string {
   const body = success(reply);
+  if (view === "summary") return "";
   if (view === "data" && body) return JSON.stringify(body.data, null, 2) ?? "null";
   if (view === "xml" && body) return toXml(body.data);
   return reply.json === undefined ? reply.text : JSON.stringify(reply.json, null, 2);
 }
 
-export function ResponseView({ reply, name }: { reply: ClientReply; name: string }) {
+export function ResponseView({ reply, name, context }: { reply: ClientReply; name: string; context: SummaryContext }) {
   const body = success(reply);
   const error = errorOf(reply);
   const xml = useMemo(() => (body ? looksLikeXml(body.data) : false), [body]);
-  const [view, setView] = useState<View>(body ? "data" : "full");
+  const summary = useMemo(() => (body ? summarizeAnswer(context, body.data) : null), [body, context]);
+  const [view, setView] = useState<View>(summary ? "summary" : body ? "data" : "full");
   const [copied, setCopied] = useState(false);
   const text = useMemo(() => render(reply, view), [reply, view]);
   const shown = text.length > SHOWN_LIMIT ? text.slice(0, SHOWN_LIMIT) : text;
 
   const options: SegmentOption<View>[] = [
+    ...(summary ? [{ value: "summary" as const, label: "Summary" }] : []),
     ...(body ? [{ value: "data" as const, label: "Data (JSON)" }] : []),
     ...(xml ? [{ value: "xml" as const, label: "Data (XML)" }] : []),
     { value: "full", label: "Full response" },
@@ -110,15 +115,18 @@ export function ResponseView({ reply, name }: { reply: ClientReply; name: string
 
       <div className="flex flex-wrap items-center gap-2">
         <Segmented label="Response view" options={options} value={view} onChange={setView} />
-        <div className="ml-auto flex items-center gap-2">
-          <Button icon={copied ? Check : Copy} onClick={() => void copy()}>
-            {copied ? "Copied" : "Copy"}
-          </Button>
-          <Button icon={Download} onClick={download}>
-            Download
-          </Button>
-        </div>
+        {view !== "summary" ? (
+          <div className="ml-auto flex items-center gap-2">
+            <Button icon={copied ? Check : Copy} onClick={() => void copy()}>
+              {copied ? "Copied" : "Copy"}
+            </Button>
+            <Button icon={Download} onClick={download}>
+              Download
+            </Button>
+          </div>
+        ) : null}
       </div>
+      {view === "summary" && summary ? <SummaryView result={summary} nights={context.nights} /> : null}
       {text.length > SHOWN_LIMIT ? (
         <p className="text-xs text-warn">
           Showing the first {SHOWN_LIMIT.toLocaleString()} of {text.length.toLocaleString()} characters. Download has all of it.
@@ -129,9 +137,11 @@ export function ResponseView({ reply, name }: { reply: ClientReply; name: string
           Rebuilt from the JSON OBLIX returns: the supplier&apos;s elements and attributes, not its exact bytes.
         </p>
       ) : null}
-      <pre className="max-h-[70vh] overflow-auto rounded-lg border border-line-field bg-sunken p-3 font-mono text-xs leading-relaxed whitespace-pre text-ink">
-        {shown}
-      </pre>
+      {view !== "summary" ? (
+        <pre className="max-h-[70vh] overflow-auto rounded-lg border border-line-field bg-sunken p-3 font-mono text-xs leading-relaxed whitespace-pre text-ink">
+          {shown}
+        </pre>
+      ) : null}
     </div>
   );
 }
