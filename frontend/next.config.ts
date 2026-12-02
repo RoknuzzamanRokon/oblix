@@ -7,6 +7,11 @@ const backendUrl = process.env.OBLIX_BACKEND_URL ?? "http://127.0.0.1:8000";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // The /api rewrite gives up after 30 s by default; a supplier search can take up to the
+    // connection timeout (90 s). On the server nginx sends /api straight to FastAPI.
+    proxyTimeout: 180_000,
+  },
   turbopack: {
     rules: {
       "*.css": {

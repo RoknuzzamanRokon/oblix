@@ -32,6 +32,7 @@ Last updated: 2026-11-28 — MVP release candidate `v0.1.0-rc.1` + UI rebuild an
 - U7 Live traffic — `client_request_logs` (migration 0011) written on every client API call (call facts only), `GET /admin/clients/{id}/traffic`, animated `/traffic` page, `prune-request-logs` CLI (232 tests)
 - U8 Verification — backend tests, ruff, mypy; frontend lint, typecheck, build; 28-check smoke run through the Next.js proxy with the mock supplier (seed, client calls, traffic, every page)
 - Supplier error details — every supplier error carries `details.retryable`, the supplier's status (rate limits inside HTTP 200 answers as 429, temporary failures as 503), `supplier_code` and a scrubbed 300-character `supplier_message`; failed calls keep `supplier_status` in the traffic log; supplier answers up to 30 MB
+- Playground — `/playground` sends availability or content to any supplier with a client token, exactly as a client does (same-origin, bearer token, no cookie); bodies from the Postman examples, editable; Python and curl snippets of the same request; response as JSON or rebuilt XML, first 1 MB shown, Download for all
 
 ## In progress
 - —

@@ -1,4 +1,4 @@
-import { Activity, Building2, KeyRound, LayoutDashboard, type LucideIcon, Network, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { Activity, Building2, FlaskConical, KeyRound, LayoutDashboard, type LucideIcon, Network, ScrollText, ShieldCheck, Users } from "lucide-react";
 
 export type NavItem = {
   key: string;
@@ -18,6 +18,8 @@ export const MAIN_NAV: NavItem[] = [
   { key: "connections", label: "Connections", href: "/connections", icon: Network, permission: "profiles.read", countKey: "connections" },
   { key: "tokens", label: "Client tokens", href: "/tokens", icon: KeyRound, permission: "tokens.read" },
   { key: "traffic", label: "Live traffic", href: "/traffic", icon: Activity, permission: "clients.read" },
+  // No permission: what the Playground can run is decided by the client token it is given.
+  { key: "playground", label: "Playground", href: "/playground", icon: FlaskConical },
 ];
 
 export const GOVERNANCE_NAV: NavItem[] = [

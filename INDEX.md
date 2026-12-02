@@ -137,7 +137,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | Path | Purpose |
 |------|---------|
 | `frontend/README.md` | Setup, run and check commands |
-| `next.config.ts` | `/api/*` rewrite to FastAPI (`OBLIX_BACKEND_URL`), security headers |
+| `next.config.ts` | `/api/*` rewrite to FastAPI (`OBLIX_BACKEND_URL`, 180 s proxy timeout), security headers |
 | `src/proxy.ts` | Optimistic redirect to `/login` when no session cookie (backend still enforces) |
 | `src/app/globals.css` | Tailwind v4 `@theme` tokens (surfaces, lines, ink, accent, status), focus, live-dot and row-in animations |
 | `src/app/layout.tsx` | Root layout, Inter + JetBrains Mono (fontsource), dark viewport |
@@ -148,6 +148,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/app/(dashboard)/clients/`, `suppliers/`, `connections/` | List + `[id]` detail pages (`?new=1` opens the create dialog) |
 | `src/app/(dashboard)/tokens/`, `audit-logs/`, `admins/` | Client tokens, audit log, administrators |
 | `src/app/(dashboard)/traffic/` | Live traffic (`?client=ID`) |
+| `src/app/(dashboard)/playground/` | Playground: client API calls with a client token |
 | `src/components/shell/` | `PageFrame` (breadcrumbs, actions, `Columns`), `CommandPalette` (Cmd/Ctrl+K), `LogoMark` |
 | `src/components/Sidebar.tsx` | Navigation with counts, user block, sign out |
 | `src/components/Card.tsx`, `PageHeader.tsx`, `StatusPill.tsx` | Card, page title block, `StatusPill`/`Badge`/`Status`/`EnvBadge`/`Chips`/`Dot` |
@@ -161,9 +162,10 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
 | `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |
 | `src/features/traffic/LiveTraffic.tsx` | Animated request flow, summary, live feed, problems; 2.5 s polling, pause, reduced motion |
+| `src/features/playground/` | `PlaygroundScreen` (token check, supplier/operation, hotel ids, editable body, Send/Cancel), `templates.ts` (each supplier's body, as in the Postman collection), `code.ts` (Python and curl snippets, XML view), `clientCall.ts` (bearer-token fetch, no cookie), `ResponseView` |
 | `src/features/auth/` | `AuthProvider` (`useAuth()`: `admin`, `can()`, `logout()`), `LoginForm`, `RequirePermission`/`NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |
 | `src/lib/hooks/useApi.ts` | `useApi()` GET hook, `useDebounced()`, `buildQuery()` |
 | `src/lib/format.ts` | UTC parsing, date/time/relative/latency formatting |
 | `src/lib/navigation.ts` | Sidebar items, permissions, count keys |
-| `src/types/` | Shared API types (`api`, `auth`, `registry`, `connections`, `governance`, `traffic`) |
+| `src/types/` | Shared API types (`api`, `auth`, `registry`, `connections`, `governance`, `traffic`, `client`) |
