@@ -34,6 +34,9 @@ class ConnectionInfo(BaseModel):
     is_default: bool
     selected: bool
     operations: list[str]
+    # Guest nationality / residency to search with (ISO 3166-1 alpha-2), null when not set.
+    # The caller puts it in the supplier's request body; OBLIX does not.
+    nationality: str | None
 
 
 class ConnectionList(BaseModel):

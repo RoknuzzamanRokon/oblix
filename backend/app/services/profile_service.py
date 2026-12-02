@@ -50,6 +50,7 @@ def profile_out(p: SupplierApiProfile) -> ProfileOut:
         base_url=p.base_url,
         timeout_seconds=p.timeout_seconds,
         retry_limit=p.retry_limit,
+        nationality=p.nationality,
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
@@ -135,6 +136,9 @@ def choose_profile(
 
 CLIENT_USABLE = frozenset({ProfileStatus.ACTIVE.value})
 
+# Settings a PATCH may set to null (clears them); every other field needs a value.
+CLEARABLE = frozenset({"base_url", "nationality"})
+
 
 def checked_base_url(url: str | None, supplier: Supplier) -> str | None:
     if url is None or not url.strip():
@@ -192,6 +196,7 @@ class ProfileService:
             base_url=checked_base_url(data.base_url, supplier),
             timeout_seconds=data.timeout_seconds,
             retry_limit=data.retry_limit,
+            nationality=data.nationality,
         )
         try:
             self.repo.add(profile)
@@ -211,6 +216,7 @@ class ProfileService:
                 "environment": env,
                 "status": profile.status,
                 "is_default": profile.is_default,
+                "nationality": profile.nationality,
             },
         )
         self.db.commit()
@@ -224,7 +230,7 @@ class ProfileService:
         if "base_url" in patch:
             patch["base_url"] = checked_base_url(patch["base_url"], profile.supplier)
         for field, value in list(patch.items()):
-            if value is None and field != "base_url":
+            if value is None and field not in CLEARABLE:
                 raise OblixError(ErrorCode.VALIDATION_ERROR, f"{field} cannot be null.")
         if "status" in patch:
             patch["status"] = patch["status"].value

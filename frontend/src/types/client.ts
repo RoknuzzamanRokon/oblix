@@ -22,6 +22,8 @@ export type ClientConnection = {
   is_default: boolean;
   selected: boolean;
   operations: string[];
+  /** Guest nationality / residency to search with, null when not set. */
+  nationality: string | null;
 };
 
 export type ClientConnectionList = {

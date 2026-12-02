@@ -110,6 +110,7 @@ export function ConnectionDetail({ id }: { id: string }) {
             <Status value={profile.status} />
             <EnvBadge env={profile.environment} />
             {profile.is_default ? <Badge>Default for {profile.client_code} · {profile.supplier_code}</Badge> : null}
+            {profile.nationality ? <Badge>Nationality {profile.nationality}</Badge> : <Badge tone="quiet">Nationality not set</Badge>}
             <span>Updated {formatRelative(profile.updated_at)}</span>
           </>
         }

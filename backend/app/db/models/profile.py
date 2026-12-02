@@ -40,8 +40,12 @@ class SupplierApiProfile(TimestampMixin, Base):
     default_key: Mapped[str | None] = mapped_column(String(120))
     # Profile-specific supplier base URL (validated against the supplier's allowed hosts).
     base_url: Mapped[str | None] = mapped_column(String(500))
-    timeout_seconds: Mapped[int] = mapped_column(Integer, default=30)
-    retry_limit: Mapped[int] = mapped_column(Integer, default=1)
+    timeout_seconds: Mapped[int] = mapped_column(Integer, default=90)
+    retry_limit: Mapped[int] = mapped_column(Integer, default=0)
+    # Guest nationality and residency this client searches with at this supplier (ISO 3166-1
+    # alpha-2, e.g. "SG"). OBLIX only stores and returns it: the caller puts it in the
+    # supplier's request body, OBLIX never adds it to or changes a request.
+    nationality: Mapped[str | None] = mapped_column(String(2))
 
     client: Mapped[Client] = relationship(lazy="joined")
     supplier: Mapped[Supplier] = relationship(lazy="joined")

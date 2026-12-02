@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { NationalityField, nationalityOk } from "@/features/connections/NationalityField";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import type { Paginated } from "@/types/api";
@@ -31,6 +32,7 @@ export function CreateConnectionModal({
   const [name, setName] = useState("");
   const [environment, setEnvironment] = useState<Environment>("sandbox");
   const [baseUrl, setBaseUrl] = useState("");
+  const [nationality, setNationality] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +49,7 @@ export function CreateConnectionModal({
           profile_name: name,
           environment,
           base_url: baseUrl || null,
+          nationality: nationality || null,
         },
       });
       router.push(`/connections/${profile.id}`);
@@ -94,13 +97,15 @@ export function CreateConnectionModal({
         <Field label="Base URL" htmlFor="conn_base" hint="Must use one of the supplier's allowed hosts.">
           <TextInput id="conn_base" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.supplier.com" />
         </Field>
+        <NationalityField id="conn_nationality" value={nationality} onChange={setNationality} />
+        <p className="self-end text-xs text-ink-subtle">New connections start with a 90 s timeout and no retries; change them in Settings.</p>
         <div className="flex flex-col gap-3 sm:col-span-2">
           <ErrorBanner message={error} />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || !clientId || !supplierId || !code || !name}>
+            <Button type="submit" disabled={busy || !clientId || !supplierId || !code || !name || !nationalityOk(nationality)}>
               {busy ? "Creating…" : "Create connection"}
             </Button>
           </div>

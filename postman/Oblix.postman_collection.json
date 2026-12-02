@@ -75,9 +75,41 @@
                 "connections"
               ]
             },
-            "description": "The supplier connections this client can call, without URLs or credentials."
+            "description": "The supplier connections this client can call, without URLs or credentials. `nationality` is the guest nationality / residency to search with at that supplier (ISO 3166-1 alpha-2, e.g. `SG`), `null` when not set: put it in the supplier's request body yourself, OBLIX does not add it."
           },
-          "response": []
+          "response": [
+            {
+              "name": "My connections (example)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/client/connections",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "client",
+                    "connections"
+                  ]
+                },
+                "description": "The supplier connections this client can call, without URLs or credentials. `nationality` is the guest nationality / residency to search with at that supplier (ISO 3166-1 alpha-2, e.g. `SG`), `null` when not set: put it in the supplier's request body yourself, OBLIX does not add it."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"client_code\": \"ACLIENT\",\n  \"environment\": \"production\",\n  \"connections\": [\n    {\n      \"supplier\": \"agoda\",\n      \"supplier_name\": \"Agoda\",\n      \"profile_code\": \"ACLIENT-AGODA-PROD\",\n      \"profile_name\": \"Agoda production\",\n      \"environment\": \"production\",\n      \"is_default\": true,\n      \"selected\": true,\n      \"operations\": [\n        \"availability\",\n        \"content\"\n      ],\n      \"nationality\": \"SG\"\n    },\n    {\n      \"supplier\": \"restel\",\n      \"supplier_name\": \"Restel\",\n      \"profile_code\": \"ACLIENT-RESTEL-PROD\",\n      \"profile_name\": \"Restel production\",\n      \"environment\": \"production\",\n      \"is_default\": true,\n      \"selected\": true,\n      \"operations\": [\n        \"availability\",\n        \"content\"\n      ],\n      \"nationality\": null\n    }\n  ]\n}"
+            }
+          ]
         },
         {
           "name": "One connection",
@@ -97,9 +129,42 @@
                 "{{supplier}}"
               ]
             },
-            "description": "Set the collection variable `supplier` to a slug, e.g. `hotelbeds`."
+            "description": "Set the collection variable `supplier` to a slug, e.g. `hotelbeds`. The answer includes `nationality` (null when not set)."
           },
-          "response": []
+          "response": [
+            {
+              "name": "One connection (example)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/client/connections/{{supplier}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "client",
+                    "connections",
+                    "{{supplier}}"
+                  ]
+                },
+                "description": "Set the collection variable `supplier` to a slug, e.g. `hotelbeds`. The answer includes `nationality` (null when not set)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"supplier\": \"agoda\",\n  \"supplier_name\": \"Agoda\",\n  \"profile_code\": \"ACLIENT-AGODA-PROD\",\n  \"profile_name\": \"Agoda production\",\n  \"environment\": \"production\",\n  \"is_default\": true,\n  \"selected\": true,\n  \"operations\": [\n    \"availability\",\n    \"content\"\n  ],\n  \"nationality\": \"SG\"\n}"
+            }
+          ]
         },
         {
           "name": "Health",

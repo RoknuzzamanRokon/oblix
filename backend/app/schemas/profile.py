@@ -2,12 +2,34 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.db.enums import Environment, ProfileStatus
 from app.schemas.common import Name, UpperCode
+
+_COUNTRY = re.compile(r"[A-Za-z]{2}")
+
+NATIONALITY_DESCRIPTION = (
+    "Guest nationality and residency for this connection: ISO 3166-1 alpha-2 country code "
+    "(e.g. SG), stored upper case. OBLIX only stores and returns it; it is never added to "
+    "a supplier request."
+)
+
+
+def country_code(value: str | None, *, empty_clears: bool) -> str | None:
+    """'sg' -> 'SG'. Anything but two letters is refused; an empty string clears it only
+    where `empty_clears` (updates)."""
+    if value is None:
+        return None
+    code = value.strip()
+    if not code and empty_clears:
+        return None
+    if not _COUNTRY.fullmatch(code):
+        raise ValueError("must be a 2-letter ISO 3166-1 country code, e.g. SG")
+    return code.upper()
 
 
 class ProfileCreate(BaseModel):
@@ -24,8 +46,14 @@ class ProfileCreate(BaseModel):
         "Omitted: becomes default if it is the first one.",
     )
     base_url: str | None = Field(default=None, max_length=500)
-    timeout_seconds: int = Field(default=30, ge=1, le=300)
-    retry_limit: int = Field(default=1, ge=0, le=5)
+    timeout_seconds: int = Field(default=90, ge=1, le=300)
+    retry_limit: int = Field(default=0, ge=0, le=5)
+    nationality: str | None = Field(default=None, description=NATIONALITY_DESCRIPTION)
+
+    @field_validator("nationality")
+    @classmethod
+    def _nationality(cls, value: str | None) -> str | None:
+        return country_code(value, empty_clears=False)
 
 
 class ProfileUpdate(BaseModel):
@@ -39,6 +67,14 @@ class ProfileUpdate(BaseModel):
     )
     timeout_seconds: int | None = Field(default=None, ge=1, le=300)
     retry_limit: int | None = Field(default=None, ge=0, le=5)
+    nationality: str | None = Field(
+        default=None, description=f"{NATIONALITY_DESCRIPTION} Empty string or null clears it."
+    )
+
+    @field_validator("nationality")
+    @classmethod
+    def _nationality(cls, value: str | None) -> str | None:
+        return country_code(value, empty_clears=True)
 
 
 class ProfileOut(BaseModel):
@@ -59,6 +95,7 @@ class ProfileOut(BaseModel):
     base_url: str | None
     timeout_seconds: int
     retry_limit: int
+    nationality: str | None
     created_at: datetime
     updated_at: datetime
 

@@ -69,10 +69,10 @@ Map of modules and important files. Updated with every task.
 | `app/api/v1/client/router.py` | Client routers (`/client/*` and `/connections/*`) |
 | `app/api/v1/client/me.py` | `GET /api/v1/client/me` |
 | `app/schemas/client_api.py` | Client-facing response models |
-| `app/db/models/profile.py` | `SupplierApiProfile` (client + supplier + environment, `default_key` uniqueness) |
+| `app/db/models/profile.py` | `SupplierApiProfile` (client + supplier + environment, `default_key` uniqueness; `nationality` stored for the client, never sent by OBLIX) |
 | `app/repositories/profile_repository.py` | Profile search; `candidates()` scoped by client_id (tenant boundary) |
 | `app/services/profile_service.py` | Create / update / set-default (audited); `choose_profile()` selection rules; `profile_list_items()` readiness + last test |
-| `app/schemas/profile.py` | Profile request/response models |
+| `app/schemas/profile.py` | Profile request/response models; `country_code()` checks `nationality` (two letters, upper case; empty clears on update) |
 | `app/api/v1/admin/profiles.py` | `GET/POST /admin/profiles`, `GET/PATCH /{id}`, `POST /{id}/set-default` |
 | `app/db/models/credential.py` | `SupplierCredential` (ciphertext + key version, per profile/key) |
 | `app/repositories/credential_repository.py` | Credential row queries |
@@ -122,7 +122,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs, `0011` client request logs) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs, `0011` client request logs, `0012` profile nationality) |
 | `scripts/mock_supplier.py` | Fake supplier API on 127.0.0.1:9100 (Basic auth, agency-specific data) |
 | `scripts/demo_seed.py` | Seeds demo supplier/clients/profiles/credentials/tokens through the admin API |
 | `scripts/example_client.py` | Example consuming application using a client token |
@@ -158,7 +158,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/features/ActivityFeed.tsx` | Audit-backed activity list (by client or resource) |
 | `src/features/clients/` | `ClientsScreen`, `ClientDetail` (connections, tokens, details, summary, activity), `CreateClientModal` |
 | `src/features/suppliers/` | `SuppliersScreen`, `SupplierDetail` (capabilities, allowed hosts, adapter contract, usage, details), `CreateSupplierModal` |
-| `src/features/connections/` | `ConnectionsScreen` + `ConnectionTable`, `CreateConnectionModal`, `ConnectionDetail` with `ResolutionPath`, `CredentialsCard` (write-only), `EndpointsCard`, `AuthCard`, `SettingsCard`, `ReadinessCard`, `TestsCard` |
+| `src/features/connections/` | `ConnectionsScreen` + `ConnectionTable`, `CreateConnectionModal`, `ConnectionDetail` with `ResolutionPath`, `CredentialsCard` (write-only), `EndpointsCard`, `AuthCard`, `SettingsCard`, `NationalityField` (create modal and Settings), `ReadinessCard`, `TestsCard` |
 | `src/features/tokens/` | `TokensScreen`, `TokenTable` + `useTokenActions` (rotate/revoke), `CreateTokenModal`, `RawTokenModal` (show-once) |
 | `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
 | `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |

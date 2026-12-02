@@ -35,6 +35,7 @@ def _info(profile: SupplierApiProfile, ctx: ClientContext, selected_id: int) -> 
         is_default=profile.is_default,
         selected=profile.id == selected_id,
         operations=_operations(profile, ctx),
+        nationality=profile.nationality,
     )
 
 

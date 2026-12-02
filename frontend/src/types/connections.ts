@@ -19,6 +19,8 @@ export type Profile = {
   base_url: string | null;
   timeout_seconds: number;
   retry_limit: number;
+  /** Guest nationality / residency (ISO 3166-1 alpha-2), null when not set. */
+  nationality: string | null;
   created_at: string;
   updated_at: string;
 };

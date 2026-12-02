@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { NationalityField, nationalityOk } from "@/features/connections/NationalityField";
 import { apiFetch, errorMessage } from "@/lib/api";
 import type { Profile, ProfileStatus } from "@/types/connections";
 
-type Form = { name: string; status: ProfileStatus; baseUrl: string; priority: string; timeout: string; retries: string };
+type Form = { name: string; status: ProfileStatus; baseUrl: string; priority: string; timeout: string; retries: string; nationality: string };
 
 function formOf(profile: Profile): Form {
   return {
@@ -21,6 +22,7 @@ function formOf(profile: Profile): Form {
     priority: String(profile.priority),
     timeout: String(profile.timeout_seconds),
     retries: String(profile.retry_limit),
+    nationality: profile.nationality ?? "",
   };
 }
 
@@ -71,6 +73,7 @@ export function SettingsCard({ profile, onSaved }: { profile: Profile; onSaved: 
             priority: Number(form.priority),
             timeout_seconds: Number(form.timeout),
             retry_limit: Number(form.retries),
+            nationality: form.nationality,
           },
         }),
       );
@@ -128,6 +131,7 @@ export function SettingsCard({ profile, onSaved }: { profile: Profile; onSaved: 
             <TextInput id="p_retries" type="number" min={0} max={5} value={shown.retries} disabled={!editing} onChange={(e) => set("retries", e.target.value)} />
           </Field>
         </div>
+        <NationalityField id="p_nationality" value={shown.nationality} disabled={!editing} onChange={(value) => set("nationality", value)} />
         <div className="flex flex-col gap-2 empty:hidden sm:col-span-2">
           <ErrorBanner message={error} />
           <SuccessBanner message={notice} />
@@ -143,7 +147,7 @@ export function SettingsCard({ profile, onSaved }: { profile: Profile; onSaved: 
                   <Button onClick={cancel} disabled={busy}>
                     Cancel
                   </Button>
-                  <Button type="submit" variant="primary" disabled={busy || !dirty || !form.name.trim()}>
+                  <Button type="submit" variant="primary" disabled={busy || !dirty || !form.name.trim() || !nationalityOk(form.nationality)}>
                     {busy ? "Saving…" : "Save settings"}
                   </Button>
                 </>
