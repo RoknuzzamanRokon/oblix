@@ -1,8 +1,13 @@
-# Stuba (through TravelgateX)
+# Stuba-TGX (Stuba through TravelgateX)
 
 Everything OBLIX relies on about reaching Stuba through TravelgateX's Hotel-X GraphQL API,
 and where each fact came from. The code in the folder above follows this file. When a
 fact changes, update this file and the code in the same change.
+
+**Name:** slug `stuba-tgx`, supplier code `STUBA-TGX`, name "Stuba-TGX". This adapter does
+not call Stuba itself: every call goes to TravelgateX, which calls Stuba. The slug `stuba`
+is kept for an adapter that calls Stuba's own API directly. Until 2026-12-03 this adapter
+had the slug `stuba`; migration 0013 renamed the supplier row.
 
 **Status:** built on 2026-11-30 from two integrations that already work against
 TravelgateX, and listed in `BUILTIN_MODULES`. Both operations tried with Stuba's real key
@@ -136,7 +141,7 @@ environment, in `$OBLIX_TOKEN`. The hotel codes are examples: take real ones fro
 Availability:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba/availability" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba-tgx/availability" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"criteriaSearch": {"checkIn": "2026-12-20", "checkOut": "2026-12-21",
        "occupancies": [{"paxes": [{"age": 30}, {"age": 30}]}],
@@ -150,7 +155,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba/availability" \
 Content:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba/content" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/stuba-tgx/content" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"criteriaHotels": {"hotelCodes": ["1007605#354886612"]}}'
 ```

@@ -1,4 +1,6 @@
-"""Stuba through TravelgateX (Hotel-X GraphQL) supplier adapter.
+"""Stuba-TGX: Stuba through TravelgateX (Hotel-X GraphQL) supplier adapter.
+
+Slug `stuba-tgx`. The slug `stuba` is kept for an adapter that calls Stuba directly.
 
 Listed in BUILTIN_MODULES, so the app loads it in every environment. Facts it relies on:
 docs/README.md.
@@ -22,15 +24,15 @@ from app.supplier_adapters.base.contract import AdapterContract, AuthType, Crede
 from app.supplier_adapters.base.exceptions import SupplierApiError
 from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.registry import register
-from app.supplier_adapters.suppliers.stuba.auth import (
+from app.supplier_adapters.suppliers.stuba_tgx.auth import (
     ACCESS,
     API_KEY,
     CLIENT,
     CONTEXT,
     tgx_settings,
 )
-from app.supplier_adapters.suppliers.stuba.operations import availability, content
-from app.supplier_adapters.suppliers.stuba.request import graphql, graphql_error_text
+from app.supplier_adapters.suppliers.stuba_tgx.operations import availability, content
+from app.supplier_adapters.suppliers.stuba_tgx.request import graphql, graphql_error_text
 
 # TravelgateX has no status call. The test counts the hotels of the access on the content
 # host: a wrong key fails it (HTTP 401), and so does a GraphQL error (for example an
@@ -42,10 +44,10 @@ CONNECTION_TEST_QUERY = (
 
 
 @register
-class StubaAdapter(SupplierAdapter):
+class StubaTgxAdapter(SupplierAdapter):
     contract = AdapterContract(
-        slug="stuba",
-        display_name="Stuba (TravelgateX)",
+        slug="stuba-tgx",
+        display_name="Stuba-TGX",
         auth_types=(AuthType.CUSTOM,),
         credentials=(
             CredentialRequirement(API_KEY, CredentialType.API_KEY, "TravelgateX API key"),

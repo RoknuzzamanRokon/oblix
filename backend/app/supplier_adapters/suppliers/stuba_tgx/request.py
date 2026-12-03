@@ -33,7 +33,7 @@ from app.supplier_adapters.base.adapter import check_response, parse_json_body
 from app.supplier_adapters.base.connection import ResolvedConnection
 from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierAuthError
 from app.supplier_adapters.base.http import SupplierHttp
-from app.supplier_adapters.suppliers.stuba.auth import authorization_header
+from app.supplier_adapters.suppliers.stuba_tgx.auth import authorization_header
 
 _HEADERS = {
     "Accept": "application/json",

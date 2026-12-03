@@ -399,7 +399,7 @@ export const READERS: Record<string, SupplierReader> = {
     },
   },
 
-  stuba: {
+  "stuba-tgx": {
     rule: 'Room only = options[].boardCode 1000041, Bed & breakfast = boardCode 1. Price = options[].price.net. Only status "OK" counts.',
     read(data) {
       const search = at(data, "data", "hotelX", "search");

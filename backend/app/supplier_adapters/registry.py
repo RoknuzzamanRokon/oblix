@@ -22,7 +22,7 @@ BUILTIN_MODULES: tuple[str, ...] = (
     "app.supplier_adapters.suppliers.restel.adapter",
     "app.supplier_adapters.suppliers.mgholiday.adapter",
     "app.supplier_adapters.suppliers.tbohotel.adapter",
-    "app.supplier_adapters.suppliers.stuba.adapter",
+    "app.supplier_adapters.suppliers.stuba_tgx.adapter",
     "app.supplier_adapters.suppliers.paximumhotel.adapter",
     "app.supplier_adapters.suppliers.travelrobothotel.adapter",
     "app.supplier_adapters.suppliers.roiboshotel.adapter",

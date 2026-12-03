@@ -936,7 +936,7 @@
       ]
     },
     {
-      "name": "Stuba (TravelgateX) (stuba)",
+      "name": "Stuba-TGX (stuba-tgx)",
       "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel codes are examples: take real ones from `s_stuba_master`. Searches take the Stuba hotel number, content the `<destination>#<number>` form (see Hotel codes).",
       "item": [
         {
@@ -959,7 +959,7 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/connections/stuba/availability",
+              "raw": "{{baseUrl}}/api/v1/connections/stuba-tgx/availability",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -967,7 +967,7 @@
                 "api",
                 "v1",
                 "connections",
-                "stuba",
+                "stuba-tgx",
                 "availability"
               ]
             },
@@ -995,7 +995,7 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/connections/stuba/content",
+              "raw": "{{baseUrl}}/api/v1/connections/stuba-tgx/content",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1003,7 +1003,7 @@
                 "api",
                 "v1",
                 "connections",
-                "stuba",
+                "stuba-tgx",
                 "content"
               ]
             },

@@ -38,8 +38,8 @@ from app.supplier_adapters.base.connection import ResolvedConnection
 from app.supplier_adapters.base.contract import OperationSpec
 from app.supplier_adapters.base.exceptions import SupplierAuthError
 from app.supplier_adapters.base.http import SupplierHttp
-from app.supplier_adapters.suppliers.stuba.auth import TgxSettings, tgx_settings
-from app.supplier_adapters.suppliers.stuba.request import (
+from app.supplier_adapters.suppliers.stuba_tgx.auth import TgxSettings, tgx_settings
+from app.supplier_adapters.suppliers.stuba_tgx.request import (
     graphql,
     invalid,
     object_variable,

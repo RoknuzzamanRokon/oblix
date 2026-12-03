@@ -318,8 +318,8 @@ export const SUPPLIERS: SupplierTemplate[] = [
     },
   },
   {
-    slug: "stuba",
-    name: "Stuba (TravelgateX)",
+    slug: "stuba-tgx",
+    name: "Stuba-TGX",
     codes: "Hotel ids from s_stuba_master: searches take the hotel number, content the <destination>#<number> form.",
     operations: {
       availability: {
