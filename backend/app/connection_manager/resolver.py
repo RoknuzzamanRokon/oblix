@@ -81,6 +81,13 @@ class ConnectionResolver:
         config = ConnectionConfigService(self.db)
         endpoints = config.effective_endpoints(profile)
         auth_type, auth_config, token_endpoint, _ = config.effective_auth(profile, contract)
+        missing_settings = contract.missing_settings(auth_config)
+        if missing_settings:
+            raise OblixError(
+                ErrorCode.CREDENTIAL_CONFIGURATION_ERROR,
+                "Supplier connection is missing required authentication settings: "
+                f"{', '.join(missing_settings)}.",
+            )
         if token_endpoint:
             auth_config = {**auth_config, "token_endpoint": token_endpoint}
         secrets = CredentialService(self.db).load_secrets(

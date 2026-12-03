@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.schemas.adapter import AuthSettingOut
 from app.supplier_adapters.base.contract import AuthType
 
 EndpointKey = Annotated[
@@ -62,6 +63,8 @@ class AuthConfigOut(BaseModel):
     allowed_auth_types: list[str]
     allowed_config_keys: list[str]
     required_credentials: list[str]
+    # The adapter's described settings (labels, required, format); empty for most.
+    settings: list[AuthSettingOut] = Field(default_factory=list)
 
 
 class ConfigReport(BaseModel):

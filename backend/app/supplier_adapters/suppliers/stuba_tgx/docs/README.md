@@ -46,14 +46,19 @@ The search host does not serve content: a `hotels` query there answers HTTP 422
   sent as `Authorization: Apikey <key>` with `TGX-Content-Type: graphqlx/json`.
 - The key alone does not pick the supplier. Every request names:
 
-  | Setting | Meaning | Default (cache-rate-supplier) |
-  |---|---|---|
-  | `access` | Stuba's access in TravelgateX | `32093` |
-  | `client` | the TravelgateX client (search settings) | `globaltravel` |
-  | `context` | Stuba's supplier code (search settings) | `RXML` |
+  | Setting | Meaning | On each connection | Our account (cache-rate-supplier) |
+  |---|---|---|---|
+  | `access` (TGX access) | the access code TravelgateX gave the account for Stuba ("Supplier ID" in TGX) | **required**, digits | `32093` |
+  | `client` (TGX client) | the account's TravelgateX client (search settings) | **required** | `globaltravel` |
+  | `context` (TGX context) | Stuba's supplier code in TravelgateX (search settings) | optional, default `RXML` | `RXML` |
 
-  They are not secret: set them in the dashboard (connection > Authentication, auth
-  config) only when they differ from the defaults.
+  They are not secret, so they live in the connection's auth config. The access and the
+  client belong to a TravelgateX account, not to Stuba: another account has its own. So
+  they have no default. The dashboard asks for them when the connection is created
+  (`auth_config` on `POST /admin/profiles`). A connection without them is not ready, and
+  OBLIX refuses its calls with `CREDENTIAL_CONFIGURATION_ERROR` before reaching
+  TravelgateX. Until 2026-12-03 the adapter used `32093` / `globaltravel` when they were
+  not set; migration 0014 wrote those into the connections made before.
 - formatting_api's Hotelston content uses another key (`TRAVELGATE_X_API_KEY`) and access
   29887; that is not Stuba.
 

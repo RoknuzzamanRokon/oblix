@@ -49,6 +49,12 @@ class ProfileCreate(BaseModel):
     timeout_seconds: int = Field(default=90, ge=1, le=300)
     retry_limit: int = Field(default=0, ge=0, le=5)
     nationality: str | None = Field(default=None, description=NATIONALITY_DESCRIPTION)
+    auth_config: dict[str, str | int | bool] | None = Field(
+        default=None,
+        description="Non-secret authentication settings, saved with the adapter's default "
+        "auth type (e.g. TravelgateX's access and client). Required when the supplier's "
+        "adapter has required settings; otherwise optional.",
+    )
 
     @field_validator("nationality")
     @classmethod

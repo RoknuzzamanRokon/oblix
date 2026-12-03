@@ -74,6 +74,19 @@ export type EndpointsView = {
   error: string | null;
 };
 
+/** A non-secret connection setting the adapter reads, e.g. TravelgateX's access code. */
+export type AuthSetting = {
+  key: string;
+  label: string;
+  description: string;
+  /** Required: no default, every connection sets its own; asked when it is created. */
+  required: boolean;
+  /** Full-match regex for the value. */
+  pattern: string | null;
+  /** What the adapter uses when an optional setting is empty. */
+  default: string | null;
+};
+
 export type AuthView = {
   profile_id: number;
   auth_type: string;
@@ -83,6 +96,7 @@ export type AuthView = {
   allowed_auth_types: string[];
   allowed_config_keys: string[];
   required_credentials: string[];
+  settings: AuthSetting[];
 };
 
 export type Readiness = {

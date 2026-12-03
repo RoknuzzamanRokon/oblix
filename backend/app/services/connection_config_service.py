@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy import select
@@ -20,6 +22,7 @@ from app.core.url_safety import UnsafeUrlError, validate_base_url
 from app.db.models.connection_config import SupplierAuthConfig, SupplierEndpointConfig
 from app.db.models.profile import SupplierApiProfile
 from app.repositories.credential_repository import CredentialRepository
+from app.schemas.adapter import AuthSettingOut
 from app.schemas.connection_config import (
     AuthConfigIn,
     AuthConfigOut,
@@ -49,6 +52,49 @@ GENERIC_AUTH_KEYS: dict[AuthType, tuple[str, ...]] = {
 
 def _invalid(message: str) -> OblixError:
     return OblixError(ErrorCode.VALIDATION_ERROR, message)
+
+
+def checked_auth_config(
+    contract: AdapterContract, auth_type: AuthType, auth_config: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The auth_config to store, or a validation error: only keys the adapter or the auth
+    type understands, no secrets, each described setting in its format, and every
+    required setting set. Blank values are dropped (not set)."""
+    if auth_type not in contract.auth_types:
+        raise _invalid(
+            f"Auth type '{auth_type}' is not supported by this supplier adapter. "
+            f"Allowed: {', '.join(a.value for a in contract.auth_types)}."
+        )
+    allowed = set(GENERIC_AUTH_KEYS.get(auth_type, ())) | set(contract.config_keys)
+    unknown = sorted(set(auth_config) - allowed)
+    if unknown:
+        raise _invalid(f"Unknown auth_config keys: {', '.join(unknown)}.")
+    sensitive = sorted(k for k in auth_config if is_sensitive_key(k))
+    if sensitive:
+        raise _invalid("Secrets must be stored as credentials, not in auth_config.")
+    cleaned: dict[str, Any] = {}
+    for key, value in auth_config.items():
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                continue
+            if len(value) > 500:
+                raise _invalid(f"auth_config value for '{key}' is too long.")
+        cleaned[key] = value
+    for setting in contract.auth_settings:
+        value = cleaned.get(setting.key)
+        if value is None or setting.pattern is None:
+            continue
+        if not re.fullmatch(setting.pattern, str(value)):
+            raise _invalid(f"{setting.label} ('{setting.key}') is not valid. {setting.description}")
+    missing = [s for s in contract.auth_settings if s.key in contract.missing_settings(cleaned)]
+    if missing:
+        raise _invalid(
+            "Required authentication settings are missing: "
+            + ", ".join(f"{s.label} ('{s.key}')" for s in missing)
+            + "."
+        )
+    return cleaned
 
 
 def require_contract(profile: SupplierApiProfile) -> AdapterContract:
@@ -202,30 +248,17 @@ class ConnectionConfigService:
             configured=configured,
             allowed_auth_types=[a.value for a in contract.auth_types],
             allowed_config_keys=sorted(
-                set(GENERIC_AUTH_KEYS.get(AuthType(auth_type), ())) | set(contract.auth_config_keys)
+                set(GENERIC_AUTH_KEYS.get(AuthType(auth_type), ())) | set(contract.config_keys)
             ),
             required_credentials=list(contract.required_credential_keys(auth_type)),
+            settings=[AuthSettingOut.from_setting(s) for s in contract.auth_settings],
         )
 
     def set_auth(
         self, profile: SupplierApiProfile, data: AuthConfigIn, actor: AdminContext
     ) -> None:
         contract = require_contract(profile)
-        if data.auth_type not in contract.auth_types:
-            raise _invalid(
-                f"Auth type '{data.auth_type}' is not supported by this supplier adapter. "
-                f"Allowed: {', '.join(a.value for a in contract.auth_types)}."
-            )
-        allowed = set(GENERIC_AUTH_KEYS.get(data.auth_type, ())) | set(contract.auth_config_keys)
-        unknown = sorted(set(data.auth_config) - allowed)
-        if unknown:
-            raise _invalid(f"Unknown auth_config keys: {', '.join(unknown)}.")
-        sensitive = sorted(k for k in data.auth_config if is_sensitive_key(k))
-        if sensitive:
-            raise _invalid("Secrets must be stored as credentials, not in auth_config.")
-        for key, value in data.auth_config.items():
-            if isinstance(value, str) and len(value) > 500:
-                raise _invalid(f"auth_config value for '{key}' is too long.")
+        auth_config = checked_auth_config(contract, data.auth_type, data.auth_config)
 
         token_endpoint: str | None = None
         if data.auth_type == AuthType.OAUTH2_CLIENT_CREDENTIALS:
@@ -247,7 +280,7 @@ class ConnectionConfigService:
             row = SupplierAuthConfig(profile_id=profile.id)
             self.db.add(row)
         row.auth_type = data.auth_type.value
-        row.auth_config = dict(data.auth_config) or None
+        row.auth_config = auth_config or None
         row.token_endpoint = token_endpoint
         audit_service.record(
             self.db,
@@ -256,7 +289,7 @@ class ConnectionConfigService:
             client_id=profile.client_id,
             resource_type="profile",
             resource_id=profile.id,
-            metadata={"auth_type": row.auth_type, "config_keys": sorted(data.auth_config)},
+            metadata={"auth_type": row.auth_type, "config_keys": sorted(auth_config)},
         )
         self.db.commit()
         invalidate_cached_tokens(profile.id)
@@ -277,12 +310,18 @@ class ConnectionConfigService:
                 supported_operations=[],
                 problems=[f"No adapter is installed for supplier '{profile.supplier.slug}'."],
             )
-        auth_type, _, token_endpoint, _ = self.effective_auth(profile, contract)
+        auth_type, auth_config, token_endpoint, _ = self.effective_auth(profile, contract)
         required = list(contract.required_credential_keys(auth_type))
         present = {c.credential_key for c in CredentialRepository(self.db).for_profile(profile.id)}
         missing = [k for k in required if k not in present]
         if missing:
             problems.append(f"Missing credentials: {', '.join(missing)}.")
+        missing_settings = contract.missing_settings(auth_config)
+        if missing_settings:
+            problems.append(
+                f"Missing authentication settings: {', '.join(missing_settings)} "
+                "(connection > Supplier authentication)."
+            )
         if not profile.base_url:
             problems.append("Base URL is not set.")
         else:

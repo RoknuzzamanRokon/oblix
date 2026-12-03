@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +13,7 @@ from app.core.config import get_settings
 from app.core.errors import ErrorCode, OblixError
 from app.core.url_safety import UnsafeUrlError, validate_base_url
 from app.db.enums import ProfileStatus
+from app.db.models.connection_config import SupplierAuthConfig
 from app.db.models.profile import SupplierApiProfile, default_key_for
 from app.db.models.supplier import Supplier
 from app.repositories.client_repository import ClientRepository
@@ -29,6 +31,8 @@ from app.services import audit_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import AdminContext
 from app.services.changes import apply_changes
+from app.services.connection_config_service import checked_auth_config
+from app.supplier_adapters.registry import get_contract
 
 
 def profile_out(p: SupplierApiProfile) -> ProfileOut:
@@ -176,6 +180,8 @@ class ProfileService:
                 ErrorCode.CONFLICT, "This client already has a profile with this code."
             )
 
+        auth_config = self._initial_auth_config(supplier, data)
+
         env = data.environment.value
         key = default_key_for(client.id, supplier.id, env)
         existing_default = self.repo.get_by_default_key(key)
@@ -203,6 +209,14 @@ class ProfileService:
         except IntegrityError as exc:
             self.db.rollback()
             raise OblixError(ErrorCode.CONFLICT, "Profile conflicts with an existing one.") from exc
+        if auth_config is not None:
+            self.db.add(
+                SupplierAuthConfig(
+                    profile_id=profile.id,
+                    auth_type=auth_config[0],
+                    auth_config=auth_config[1] or None,
+                )
+            )
         audit_service.record(
             self.db,
             AuditAction.PROFILE_CREATED,
@@ -217,10 +231,35 @@ class ProfileService:
                 "status": profile.status,
                 "is_default": profile.is_default,
                 "nationality": profile.nationality,
+                "auth_config_keys": sorted(auth_config[1]) if auth_config else [],
             },
         )
         self.db.commit()
         return profile
+
+    @staticmethod
+    def _initial_auth_config(
+        supplier: Supplier, data: ProfileCreate
+    ) -> tuple[str, dict[str, Any]] | None:
+        """(auth type, auth_config) to save with a new profile, or None for none.
+
+        A supplier whose adapter has required settings (e.g. TravelgateX's access) gets
+        them now, so the connection is never created without them.
+        """
+        contract = get_contract(supplier.slug)
+        if contract is None:
+            if data.auth_config:
+                raise OblixError(
+                    ErrorCode.VALIDATION_ERROR,
+                    f"No adapter is installed for supplier '{supplier.slug}', so it has no "
+                    "authentication settings.",
+                )
+            return None
+        if data.auth_config is None and not contract.auth_settings:
+            return None
+        auth_type = contract.default_auth_type
+        cleaned = checked_auth_config(contract, auth_type, data.auth_config or {})
+        return (auth_type.value, cleaned) if cleaned else None
 
     def update(
         self, profile_id: int, data: ProfileUpdate, actor: AdminContext

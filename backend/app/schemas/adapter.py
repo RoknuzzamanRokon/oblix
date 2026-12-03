@@ -4,7 +4,29 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from app.supplier_adapters.base.contract import AdapterContract
+from app.supplier_adapters.base.contract import AdapterContract, AuthSetting
+
+
+class AuthSettingOut(BaseModel):
+    """A non-secret connection setting the adapter reads (auth_config key)."""
+
+    key: str
+    label: str
+    description: str
+    required: bool
+    pattern: str | None = None
+    default: str | None = None
+
+    @classmethod
+    def from_setting(cls, s: AuthSetting) -> AuthSettingOut:
+        return cls(
+            key=s.key,
+            label=s.label,
+            description=s.description,
+            required=s.required,
+            pattern=s.pattern,
+            default=s.default,
+        )
 
 
 class CredentialRequirementOut(BaseModel):
@@ -30,6 +52,7 @@ class AdapterOut(BaseModel):
     required_credentials_by_auth: dict[str, list[str]]
     operations: list[OperationSpecOut]
     auth_config_keys: list[str]
+    auth_settings: list[AuthSettingOut]
     notes: str
 
     @classmethod
@@ -58,6 +81,7 @@ class AdapterOut(BaseModel):
                 )
                 for op, spec in c.operations.items()
             ],
-            auth_config_keys=list(c.auth_config_keys),
+            auth_config_keys=list(c.config_keys),
+            auth_settings=[AuthSettingOut.from_setting(s) for s in c.auth_settings],
             notes=c.notes,
         )

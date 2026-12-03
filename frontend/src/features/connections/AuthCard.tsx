@@ -9,6 +9,7 @@ import { ErrorBanner, Loading, SuccessBanner } from "@/components/ui/Feedback";
 import { Field, TextInput } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { AuthSettingField, settingsOk } from "@/features/connections/AuthSettingsFields";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import type { AuthView } from "@/types/connections";
@@ -60,6 +61,9 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
 
   const adapterKeys = view.allowed_config_keys.filter((k) => !Object.values(KEYS_BY_TYPE).flat().includes(k));
   const keys = [...(KEYS_BY_TYPE[authType] ?? []), ...adapterKeys];
+  // Described settings (label, required, format), e.g. TravelgateX's access and client.
+  const settingByKey = new Map(view.settings.map((st) => [st.key, st]));
+  const missingRequired = view.settings.filter((st) => st.required && !(config[st.key] ?? "").trim()).map((st) => st.label);
 
   const initial = savedConfig(view);
   const dirty =
@@ -139,23 +143,26 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
               </Field>
             </div>
           ) : null}
-          {keys.map((k) => (
-            <Field key={k} label={k} htmlFor={`auth_cfg_${k}`}>
-              <TextInput
-                id={`auth_cfg_${k}`}
-                className="font-mono"
-                value={config[k] ?? ""}
-                disabled={!editing}
-                onChange={(e) => setDraftConfig((prev) => ({ ...prev, [k]: e.target.value }))}
-              />
-            </Field>
-          ))}
+          {keys.map((k) => {
+            const setting = settingByKey.get(k);
+            const onChange = (value: string) => setDraftConfig((prev) => ({ ...prev, [k]: value }));
+            return setting ? (
+              <AuthSettingField key={k} setting={setting} idPrefix="auth_cfg" value={config[k] ?? ""} disabled={!editing} onChange={onChange} />
+            ) : (
+              <Field key={k} label={k} htmlFor={`auth_cfg_${k}`}>
+                <TextInput id={`auth_cfg_${k}`} className="font-mono" value={config[k] ?? ""} disabled={!editing} onChange={(e) => onChange(e.target.value)} />
+              </Field>
+            );
+          })}
         </div>
       ) : null}
       <p className="text-xs text-ink-subtle">
         Required credentials for this auth type: <span className="font-mono">{view.required_credentials.join(", ") || "none"}</span>.
         Secrets go in Credentials, never here.
       </p>
+      {!editing && missingRequired.length ? (
+        <p className="text-xs text-err-text">Not set: {missingRequired.join(", ")}. The connection cannot be used until they are saved.</p>
+      ) : null}
       <ErrorBanner message={error} />
       <SuccessBanner message={saved} />
       {editable ? (
@@ -165,7 +172,7 @@ function AuthForm({ view, onChanged }: { view: AuthView; onChanged: () => void }
               <Button onClick={cancel} disabled={busy}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" disabled={busy || !dirty}>
+              <Button type="submit" variant="primary" disabled={busy || !dirty || !settingsOk(view.settings, draftConfig)}>
                 {busy ? "Saving…" : "Save authentication"}
               </Button>
             </>

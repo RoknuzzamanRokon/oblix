@@ -24,13 +24,7 @@ from app.supplier_adapters.base.contract import AdapterContract, AuthType, Crede
 from app.supplier_adapters.base.exceptions import SupplierApiError
 from app.supplier_adapters.base.http import SupplierHttp
 from app.supplier_adapters.registry import register
-from app.supplier_adapters.suppliers.stuba_tgx.auth import (
-    ACCESS,
-    API_KEY,
-    CLIENT,
-    CONTEXT,
-    tgx_settings,
-)
+from app.supplier_adapters.suppliers.stuba_tgx.auth import API_KEY, SETTINGS, tgx_settings
 from app.supplier_adapters.suppliers.stuba_tgx.operations import availability, content
 from app.supplier_adapters.suppliers.stuba_tgx.request import graphql, graphql_error_text
 
@@ -56,12 +50,13 @@ class StubaTgxAdapter(SupplierAdapter):
             SupplierOperation.AVAILABILITY: availability.SPEC,
             SupplierOperation.CONTENT: content.SPEC,
         },
-        auth_config_keys=(ACCESS, CLIENT, CONTEXT),
+        auth_settings=SETTINGS,
         notes=(
             "Base URL https://api-shopping.travelgate.com (searches); content goes to "
             "https://api.travelgatex.com. Allowed hosts: api-shopping.travelgate.com, "
-            "api.travelgatex.com. Authentication settings access / client / context "
-            "default to 32093 / globaltravel / RXML. Clients send GraphQL variables only."
+            "api.travelgatex.com. Each connection sets its own TGX access and TGX client "
+            "(Authentication); TGX context defaults to RXML. Clients send GraphQL "
+            "variables only."
         ),
     )
 

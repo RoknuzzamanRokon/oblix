@@ -339,7 +339,21 @@ function ContractCard({ adapter, loading, slug }: { adapter: AdapterInfo | null;
             </span>
           ))}
         </dd>
-        {adapter.auth_config_keys.length ? (
+        {adapter.auth_settings.length ? (
+          <>
+            <dt className="text-ink-subtle">Connection settings</dt>
+            <dd className="flex flex-col gap-1">
+              {adapter.auth_settings.map((s) => (
+                <span key={s.key}>
+                  <span className="font-mono text-ink">{s.key}</span>
+                  <span className="ml-2 text-xs text-ink-subtle">
+                    {s.label} · {s.required ? "required on each connection" : s.default ? `default ${s.default}` : "optional"}
+                  </span>
+                </span>
+              ))}
+            </dd>
+          </>
+        ) : adapter.auth_config_keys.length ? (
           <>
             <dt className="text-ink-subtle">Auth config keys</dt>
             <dd>

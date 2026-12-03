@@ -80,7 +80,7 @@ Map of modules and important files. Updated with every task.
 | `app/schemas/credential.py` | Write-only `SecretStr` inputs, masked status outputs |
 | `app/api/v1/admin/credentials.py` | `GET/PUT /admin/profiles/{id}/credentials` |
 | `app/core/secret_bag.py` | `SecretBag` — decrypted secrets mapping with redacted repr |
-| `app/supplier_adapters/base/contract.py` | `AdapterContract`, `AuthType`, `CredentialRequirement`, `OperationSpec` |
+| `app/supplier_adapters/base/contract.py` | `AdapterContract`, `AuthType`, `CredentialRequirement`, `AuthSetting` (described auth_config key; required ones have no default), `OperationSpec` |
 | `app/supplier_adapters/base/connection.py` | `ResolvedConnection`, `EndpointConfig` (what an adapter receives) |
 | `app/supplier_adapters/base/auth.py` | Auth strategies: none, basic, api_key, bearer, OAuth2 client credentials (cached) |
 | `app/supplier_adapters/base/adapter.py` | `SupplierAdapter` base (`execute`, `passthrough`, `test_connection`), `check_response()` |
@@ -92,7 +92,7 @@ Map of modules and important files. Updated with every task.
 | `app/api/v1/admin/adapters.py` | `GET /admin/adapters` (contracts) |
 | `app/db/models/connection_config.py` | `SupplierEndpointConfig` (per-operation overrides), `SupplierAuthConfig` (non-secret) |
 | `app/connection_manager/endpoint_loader.py` | Effective endpoints = adapter defaults + overrides; base URL / path SSRF validation |
-| `app/services/connection_config_service.py` | Endpoint overrides, auth config validation, readiness report |
+| `app/services/connection_config_service.py` | Endpoint overrides, auth config validation (`checked_auth_config`, shared with profile create), readiness report |
 | `app/schemas/connection_config.py` | Endpoint / auth / readiness models |
 | `app/api/v1/admin/connection_config.py` | `GET/PUT /admin/profiles/{id}/endpoints`, `GET/PUT /{id}/auth`, `GET /{id}/readiness` |
 | `app/connection_manager/resolver.py` | `ConnectionResolver`: token client → supplier → own profile → capability → endpoints → required secrets → `ResolvedConnection` |
@@ -122,7 +122,7 @@ Map of modules and important files. Updated with every task.
 | `app/db/session.py` | `build_engine()` (SQLite PRAGMAs: foreign_keys, WAL, busy_timeout), `get_db()` dependency |
 | `app/db/models/__init__.py` | Imports every model so Alembic sees all tables |
 | `alembic.ini`, `alembic/env.py` | Migrations; URL from settings; batch mode on SQLite |
-| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs, `0011` client request logs, `0012` profile nationality) |
+| `alembic/versions/` | Migration scripts (`0001` baseline, `0002` admin identity, `0003` audit logs, `0004` clients, `0005` suppliers, `0006` client api tokens, `0007` connection profiles, `0008` supplier credentials, `0009` endpoint/auth config + profile base_url, `0010` connection test logs, `0011` client request logs, `0012` profile nationality, `0013` stuba renamed stuba-tgx, `0014` stuba-tgx connections keep access/client) |
 | `scripts/mock_supplier.py` | Fake supplier API on 127.0.0.1:9100 (Basic auth, agency-specific data) |
 | `scripts/demo_seed.py` | Seeds demo supplier/clients/profiles/credentials/tokens through the admin API |
 | `scripts/example_client.py` | Example consuming application using a client token |
@@ -158,7 +158,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/features/ActivityFeed.tsx` | Audit-backed activity list (by client or resource) |
 | `src/features/clients/` | `ClientsScreen`, `ClientDetail` (connections, tokens, details, summary, activity), `CreateClientModal` |
 | `src/features/suppliers/` | `SuppliersScreen`, `SupplierDetail` (capabilities, allowed hosts, adapter contract, usage, details), `CreateSupplierModal` |
-| `src/features/connections/` | `ConnectionsScreen` + `ConnectionTable`, `CreateConnectionModal`, `ConnectionDetail` with `ResolutionPath`, `CredentialsCard` (write-only), `EndpointsCard`, `AuthCard`, `SettingsCard`, `NationalityField` (create modal and Settings), `ReadinessCard`, `TestsCard` |
+| `src/features/connections/` | `ConnectionsScreen` + `ConnectionTable`, `CreateConnectionModal`, `ConnectionDetail` with `ResolutionPath`, `CredentialsCard` (write-only), `EndpointsCard`, `AuthCard`, `SettingsCard`, `NationalityField` (create modal and Settings), `AuthSettingsFields` (adapter settings in the create modal and AuthCard), `ReadinessCard`, `TestsCard` |
 | `src/features/tokens/` | `TokensScreen`, `TokenTable` + `useTokenActions` (rotate/revoke), `CreateTokenModal`, `RawTokenModal` (show-once) |
 | `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
 | `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |

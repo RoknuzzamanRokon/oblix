@@ -1,3 +1,5 @@
+import type { AuthSetting } from "@/types/connections";
+
 export type ClientStatus = "active" | "suspended" | "disabled";
 export type SupplierStatus = "active" | "disabled";
 
@@ -52,6 +54,7 @@ export type AdapterInfo = {
   required_credentials_by_auth: Record<string, string[]>;
   operations: { operation: string; default_path: string; http_method: string; content_type: string; default_base_url: string | null }[];
   auth_config_keys: string[];
+  auth_settings: AuthSetting[];
   notes: string;
 };
 
