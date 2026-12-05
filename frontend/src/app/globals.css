@@ -154,7 +154,48 @@ textarea::placeholder {
   animation: oblix-row-in 1.4s ease-out;
 }
 
+/* Live traffic request flow: classes toggled by the animation loop. */
+.flow-node,
+.flow-core {
+  transition: border-color 0.35s, box-shadow 0.35s;
+}
+
+.flow-node.flow-hit {
+  border-color: var(--color-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ok) 18%, transparent);
+}
+
+.flow-node.flow-hit-bad,
+.flow-core.flow-core-bad {
+  border-color: var(--color-err);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-err) 18%, transparent);
+}
+
+.flow-step i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-ink-faint);
+  transition: background 0.2s;
+}
+
+.flow-step.on i {
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--color-accent);
+}
+
+@keyframes oblix-spin {
+  to { transform: rotate(360deg); }
+}
+
+.flow-spin {
+  animation: oblix-spin 8s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-dot { animation: none; }
   .row-in { animation: none; }
+  .flow-spin { animation: none; }
 }

@@ -1,43 +1,48 @@
 "use client";
 
-import { AlertCircle, ChevronDown, Pause, Play } from "lucide-react";
-import Link from "next/link";
+import { ChevronDown, Pause, Play } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
-import { PageFrame } from "@/components/shell/PageFrame";
-import { LogoMark } from "@/components/shell/Logo";
-import { Button } from "@/components/ui/Button";
+import { PageFrame, type Crumb } from "@/components/shell/PageFrame";
 import { cn } from "@/components/ui/cn";
 import { EmptyState, ErrorBanner, Loading } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
-import { Table, Td, Th } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { NoAccess } from "@/features/auth/RequirePermission";
+import { FlowDiagram, type FlowNode, type FlowPulse } from "@/features/traffic/FlowDiagram";
+import {
+  ClientsTable,
+  KpiStrip,
+  LiveRequests,
+  MatrixCard,
+  ProblemsCard,
+  RoutesTable,
+  type ClientMeta,
+  type LiveFilter,
+  type MetaOf,
+  type Metric,
+} from "@/features/traffic/TrafficPanels";
+import { ACCENT, CodeBadge, ERR, OK, clientColor, fmt, formatRate, latTone, opLabel, routeKey, shortRoute } from "@/features/traffic/trafficUi";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { formatClock, formatLatency, formatRelative } from "@/lib/format";
+import { formatLatency, formatRelative } from "@/lib/format";
 import { buildQuery, useApi } from "@/lib/hooks/useApi";
 import type { Paginated } from "@/types/api";
 import type { Client } from "@/types/registry";
-import type { TrafficEndpoint, TrafficEvent, TrafficResponse } from "@/types/traffic";
+import type { TrafficEvent, TrafficResponse } from "@/types/traffic";
 
 const POLL_MS = 2500;
-const FLIGHT_MS = 1600;
-const FLASH_MS = 700;
-const FEED_SIZE = 20;
-const MAX_APPS = 4;
-const MAX_ENDPOINTS = 5;
-const ACCENT = "var(--color-accent)";
-const OK = "var(--color-ok)";
-const ERR = "var(--color-err)";
+/** Newest calls kept in the browser for the live list and its filters. */
+const FEED_BUFFER = 400;
+const PAGE_LIMIT = 200;
+const MAX_QUEUE = 30;
+const MAX_LEFT = 6;
+const MAX_RIGHT = 5;
+const WINDOW_ROW_CAP = 20000;
 
 type Env = "" | "production" | "sandbox";
-type Pulse = { key: number; app: string; ep: string; start: number; ok: boolean; blocked: boolean };
-
-const appKey = (tokenId: number | null) => String(tokenId ?? "none");
-const epKey = (e: Pick<TrafficEndpoint, "method" | "endpoint" | "environment">) => `${e.method} ${e.endpoint} ${e.environment}`;
 
 function subscribeMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -52,38 +57,6 @@ function useReducedMotion(): boolean {
   );
 }
 
-const PROBLEM_TEXT: Record<string, string> = {
-  INSUFFICIENT_SCOPE: "The token lacks the scope for this operation.",
-  SUPPLIER_AUTH_FAILED: "The supplier rejected this connection's credentials. Check them on the connection page.",
-  SUPPLIER_TIMEOUT: "The supplier did not answer within the connection timeout.",
-  SUPPLIER_API_ERROR: "The supplier returned an error. Its response body is not stored.",
-  SUPPLIER_RESPONSE_TOO_LARGE:
-    "The supplier answered, but the answer was larger than OBLIX accepts (OBLIX_SUPPLIER_MAX_RESPONSE_BYTES). Ask for fewer hotels per request.",
-  SUPPLIER_NOT_FOUND: "No supplier with this slug exists.",
-  SUPPLIER_DISABLED: "The supplier is disabled in OBLIX.",
-  SUPPLIER_ACCESS_DENIED: "This client has no connection to the supplier.",
-  SUPPLIER_CONNECTION_NOT_CONFIGURED: "No usable connection for this supplier in this environment.",
-  SUPPLIER_CONNECTION_DISABLED: "The connection is disabled.",
-  OPERATION_NOT_SUPPORTED: "The supplier or adapter does not support this operation.",
-  CREDENTIAL_CONFIGURATION_ERROR: "Required credentials are missing on the connection.",
-  ENDPOINT_CONFIGURATION_ERROR: "The connection's endpoint or base URL is not usable.",
-  VALIDATION_ERROR: "The request body was rejected.",
-};
-
-function resultTone(e: { status: string; http_status: number; error_code: string | null; blocked_at_oblix: boolean }) {
-  if (e.status === "success") return "bg-ok/12 text-ok-text";
-  if (e.blocked_at_oblix || e.error_code === "SUPPLIER_TIMEOUT" || e.http_status < 500) return "bg-err/12 text-err-text";
-  return "bg-warn/12 text-warn";
-}
-
-function resultLabel(e: { status: string; http_status: number; error_code: string | null }) {
-  return e.status === "success" ? `${e.http_status} OK` : `${e.http_status} ${e.error_code ?? "ERROR"}`;
-}
-
-function opLabel(e: { supplier_slug: string | null; operation: string }) {
-  return e.supplier_slug ? `${e.supplier_slug}/${e.operation}` : e.operation;
-}
-
 export function LiveTraffic() {
   const { can } = useAuth();
   const router = useRouter();
@@ -91,17 +64,25 @@ export function LiveTraffic() {
   const allowed = can("clients.read");
   const clients = useApi<Paginated<Client>>(allowed ? "/api/v1/admin/clients?page_size=100" : null);
   const [env, setEnv] = useState<Env>("");
-  const fromUrl = params.get("client");
-  const clientId = fromUrl ?? (clients.data?.items[0] ? String(clients.data.items[0].id) : null);
-  const client = clients.data?.items.find((c) => String(c.id) === clientId) ?? null;
+  const raw = params.get("client");
+  const scopeId = raw && /^\d+$/.test(raw) ? Number(raw) : null;
 
-  const crumbs = client
-    ? [
-        { label: "Clients", href: "/clients" },
-        { label: client.client_code, href: `/clients/${client.id}`, mono: true },
-        { label: "Live traffic" },
-      ]
-    : [{ label: "Live traffic" }];
+  // Colors follow client id order, so a client keeps its color across visits.
+  const metas = useMemo(() => {
+    const map = new Map<number, ClientMeta>();
+    [...(clients.data?.items ?? [])]
+      .sort((a, b) => a.id - b.id)
+      .forEach((c, i) => map.set(c.id, { id: c.id, code: c.client_code, name: c.client_name, color: clientColor(i) }));
+    return map;
+  }, [clients.data]);
+  const metaOf = useCallback<MetaOf>((id) => metas.get(id) ?? { id, code: `#${id}`, name: "", color: clientColor(id) }, [metas]);
+  const scopeMeta = scopeId !== null ? metaOf(scopeId) : null;
+
+  const crumbs: Crumb[] = [
+    { label: "Clients", href: "/clients" },
+    scopeMeta ? { label: scopeMeta.code, href: `/clients/${scopeMeta.id}`, mono: true } : { label: "All clients" },
+    { label: "Live traffic" },
+  ];
 
   if (!allowed) {
     return (
@@ -110,39 +91,6 @@ export function LiveTraffic() {
       </PageFrame>
     );
   }
-
-  const picker = (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="relative inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[13px] hover:border-line-hover">
-        <span className="font-mono text-ink">{client?.client_code ?? "Select client"}</span>
-        {client ? <span className="max-w-48 truncate text-ink-subtle">{client.client_name}</span> : null}
-        <ChevronDown size={14} className="text-ink-subtle" aria-hidden />
-        <select
-          aria-label="Client"
-          className="absolute inset-0 cursor-pointer opacity-0"
-          value={clientId ?? ""}
-          onChange={(e) => router.replace(`/traffic?client=${e.target.value}`)}
-        >
-          {(clients.data?.items ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.client_code} · {c.client_name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Segmented<Env>
-        label="Environment"
-        value={env}
-        onChange={setEnv}
-        options={[
-          { value: "", label: "All" },
-          { value: "production", label: "Production" },
-          { value: "sandbox", label: "Sandbox" },
-        ]}
-      />
-    </div>
-  );
-
   if (clients.data && clients.data.items.length === 0) {
     return (
       <PageFrame crumbs={crumbs}>
@@ -151,7 +99,7 @@ export function LiveTraffic() {
       </PageFrame>
     );
   }
-  if (!clientId || !client) {
+  if (!clients.data) {
     return (
       <PageFrame crumbs={crumbs}>
         <PageHeader title="Live traffic" />
@@ -159,72 +107,142 @@ export function LiveTraffic() {
       </PageFrame>
     );
   }
-  return <TrafficView key={`${clientId}-${env}`} client={client} env={env} crumbs={crumbs} picker={picker} />;
+
+  const list = clients.data.items;
+  const scopeSelect = (
+    <label className="relative inline-flex items-center">
+      <select
+        aria-label="Client scope"
+        value={scopeId ?? ""}
+        onChange={(e) => router.replace(e.target.value ? `/traffic?client=${e.target.value}` : "/traffic")}
+        className="h-8 min-w-57.5 cursor-pointer appearance-none rounded-lg border border-line-strong bg-control pr-8 pl-3 text-[13px] font-medium text-ink outline-none hover:border-line-hover focus:border-accent/70"
+      >
+        <option value="">All clients ({list.length})</option>
+        {list.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.client_code} · {c.client_name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={14} className="pointer-events-none absolute right-2.5 text-ink-subtle" aria-hidden />
+    </label>
+  );
+
+  return (
+    <TrafficView
+      key={`${scopeId ?? "all"}-${env}`}
+      scopeId={scopeId}
+      clientCount={list.length}
+      env={env}
+      metaOf={metaOf}
+      crumbs={crumbs}
+      onScope={(id) => router.replace(id === null ? "/traffic" : `/traffic?client=${id}`)}
+      controls={
+        <>
+          {scopeSelect}
+          <Segmented<Env>
+            label="Environment"
+            value={env}
+            onChange={setEnv}
+            options={[
+              { value: "", label: "All" },
+              { value: "production", label: "Production" },
+              { value: "sandbox", label: "Sandbox" },
+            ]}
+          />
+        </>
+      }
+    />
+  );
 }
 
 function TrafficView({
-  client,
+  scopeId,
+  clientCount,
   env,
+  metaOf,
   crumbs,
-  picker,
+  onScope,
+  controls,
 }: {
-  client: Client;
+  scopeId: number | null;
+  clientCount: number;
   env: Env;
-  crumbs: { label: string; href?: string; mono?: boolean }[];
-  picker: React.ReactNode;
+  metaOf: MetaOf;
+  crumbs: Crumb[];
+  onScope: (clientId: number | null) => void;
+  controls: ReactNode;
 }) {
+  const all = scopeId === null;
   const reduce = useReducedMotion();
   const [data, setData] = useState<TrafficResponse | null>(null);
   const [feed, setFeed] = useState<TrafficEvent[]>([]);
-  const [baseline, setBaseline] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<Set<number>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
-  const [anim, setAnim] = useState<{ now: number; pulses: Pulse[] }>({ now: 0, pulses: [] });
+  const [pendingCount, setPendingCount] = useState(0);
+  const [filter, setFilter] = useState<LiveFilter | null>(null);
+  const [errOnly, setErrOnly] = useState(false);
+  const [query, setQuery] = useState("");
+  const [metric, setMetric] = useState<Metric>("calls");
+  const queue = useRef<FlowPulse[]>([]);
   const lastId = useRef<number | null>(null);
   const pausedRef = useRef(false);
+  const pending = useRef<{ data: TrafficResponse | null; events: TrafficEvent[]; count: number }>({ data: null, events: [], count: 0 });
   const reduceRef = useRef(reduce);
+  const metaRef = useRef(metaOf);
+  const liveRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     reduceRef.current = reduce;
-  }, [reduce]);
+    metaRef.current = metaOf;
+  }, [reduce, metaOf]);
 
-  // Poll for new calls. Each response also carries the window aggregates.
+  // Poll for new calls; each answer also carries the window aggregates. While paused the
+  // answers are held back, so the page stays still and the button can count what is waiting.
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const toPulse = (e: TrafficEvent): FlowPulse => ({
+      id: e.id,
+      left: scopeId === null ? `c${e.client_id}` : `t${e.token_id ?? "none"}`,
+      right: routeKey(e),
+      color: scopeId === null ? metaRef.current(e.client_id).color : ACCENT,
+      kind: e.status === "success" ? "ok" : e.blocked_at_oblix ? "blocked" : "failed",
+    });
 
     async function poll() {
       if (cancelled) return;
-      if (!pausedRef.current && document.visibilityState === "visible") {
+      if (document.visibilityState === "visible") {
         const after = lastId.current;
         try {
           const res = await apiFetch<TrafficResponse>(
-            `/api/v1/admin/clients/${client.id}/traffic${buildQuery({ after_id: after ?? undefined, environment: env, limit: after === null ? FEED_SIZE : 100 })}`,
+            `/api/v1/admin/traffic${buildQuery({ client_id: scopeId ?? undefined, after_id: after ?? undefined, environment: env, limit: PAGE_LIMIT })}`,
           );
           if (cancelled) return;
-          setData(res);
           setError(null);
+          if (res.latest_id !== null) lastId.current = Math.max(res.latest_id, after ?? 0);
           if (after === null) {
+            setData(res);
             setFeed(res.events);
-            setBaseline(res.latest_id ?? 0);
-          } else if (res.events.length > 0) {
-            setFeed((prev) => [...res.events, ...prev].slice(0, FEED_SIZE));
-            if (!reduceRef.current) {
-              const oldestFirst = [...res.events].reverse();
-              const step = Math.min(260, POLL_MS / oldestFirst.length);
-              const t0 = performance.now();
-              const pulses = oldestFirst.slice(-14).map((e, i) => ({
-                key: e.id,
-                app: appKey(e.token_id),
-                ep: epKey(e),
-                start: t0 + i * step,
-                ok: e.status === "success",
-                blocked: e.blocked_at_oblix,
-              }));
-              setAnim((a) => ({ now: a.now, pulses: [...a.pulses, ...pulses] }));
+          } else if (pausedRef.current) {
+            const p = pending.current;
+            p.data = res;
+            p.events = [...res.events, ...p.events].slice(0, FEED_BUFFER);
+            p.count += res.events.length;
+            setPendingCount(p.count);
+          } else {
+            setData(res);
+            if (res.events.length > 0) {
+              setFeed((prev) => [...res.events, ...prev].slice(0, FEED_BUFFER));
+              setFresh(new Set(res.events.map((e) => e.id)));
+              if (!reduceRef.current) {
+                const q = queue.current;
+                for (let i = res.events.length - 1; i >= 0; i--) q.push(toPulse(res.events[i]));
+                if (q.length > MAX_QUEUE) q.splice(0, q.length - MAX_QUEUE);
+              }
             }
           }
-          if (res.latest_id !== null) lastId.current = Math.max(res.latest_id, after ?? 0);
         } catch (err) {
           if (!cancelled) setError(errorMessage(err));
         }
@@ -237,83 +255,144 @@ function TrafficView({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [client.id, env]);
-
-  // Animation clock: only re-renders while pulses are in flight.
-  useEffect(() => {
-    let raf = 0;
-    const loop = (t: number) => {
-      setAnim((a) => {
-        if (a.pulses.length === 0) return a;
-        return { now: t, pulses: a.pulses.filter((p) => t - p.start < FLIGHT_MS + FLASH_MS) };
-      });
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [scopeId, env]);
 
   function togglePause() {
     const next = !paused;
     pausedRef.current = next;
     setPaused(next);
-    if (next) setAnim((a) => ({ now: a.now, pulses: [] }));
+    queue.current.length = 0;
+    if (next) return;
+    const p = pending.current;
+    if (p.data) setData(p.data);
+    if (p.events.length > 0) {
+      const held = p.events;
+      setFeed((prev) => [...held, ...prev].slice(0, FEED_BUFFER));
+      setFresh(new Set(held.map((e) => e.id)));
+    }
+    pending.current = { data: null, events: [], count: 0 };
+    setPendingCount(0);
   }
 
-  const now = anim.now;
-  const progress = (p: Pulse) => (now - p.start) / FLIGHT_MS;
-  const apps = (data?.apps ?? []).slice(0, MAX_APPS);
-  const eps = (data?.endpoints ?? []).slice(0, MAX_ENDPOINTS);
-  const hubBlocked = anim.pulses.find((p) => p.blocked && progress(p) >= 0.45 && progress(p) < 1.3);
-  const lastMinute = data?.summary.per_minute.at(-1) ?? 0;
-  const liveTone = error ? "text-warn" : paused ? "text-ink-subtle" : "text-ok";
+  function toggleFilter(f: LiveFilter, scroll = false) {
+    const same = filter !== null && filter.clientId === f.clientId && filter.supplier === f.supplier && filter.route === f.route;
+    setFilter(same ? null : f);
+    if (scroll && !same) liveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const scope = scopeId !== null ? metaOf(scopeId) : null;
+  const win = data?.window_minutes ?? 60;
+  const liveTone = error ? "text-warn" : paused ? "text-warn" : "text-ok-text";
   const liveLabel = error ? "Reconnecting" : paused ? "Paused" : "Live";
-  const blockedEvent = hubBlocked ? feed.find((e) => e.id === hubBlocked.key) : undefined;
+
+  // Request flow nodes: clients (or this client's apps) on the left, routes on the right.
+  let left: FlowNode[] = [];
+  let moreLeft = 0;
+  if (data && all) {
+    moreLeft = Math.max(0, data.clients.length - MAX_LEFT);
+    left = data.clients.slice(0, MAX_LEFT).map((c) => {
+      const m = metaOf(c.client_id);
+      const top = data.apps.find((a) => a.client_id === c.client_id);
+      return {
+        key: `c${c.client_id}`,
+        title: m.name || m.code,
+        color: m.color,
+        badge: <IdBadge>{m.code}</IdBadge>,
+        meta: top ? top.token_name : "—",
+        stat: (
+          <>
+            <B>{fmt(c.count)}</B> calls · <B>{fmt(c.last_minute)}</B>/min · {formatRelative(c.last_at)}
+          </>
+        ),
+        tooltip: `${m.code} · ${m.name} — click to focus on this client`,
+        onClick: () => onScope(c.client_id),
+      };
+    });
+  } else if (data && scope) {
+    moreLeft = Math.max(0, data.apps.length - MAX_LEFT);
+    left = data.apps.slice(0, MAX_LEFT).map((a) => ({
+      key: `t${a.token_id ?? "none"}`,
+      title: a.token_name,
+      color: scope.color,
+      badge: <IdBadge>{scope.code}</IdBadge>,
+      meta: a.token_prefix ? `${a.token_prefix}…` : "deleted token",
+      stat: (
+        <>
+          <B>{fmt(a.count)}</B> calls · <B className={a.failed ? "text-err-text" : undefined}>{fmt(a.failed)}</B> failed · {formatRelative(a.last_at)}
+        </>
+      ),
+      tooltip: `${a.token_name} — click to see all clients`,
+      onClick: () => onScope(null),
+    }));
+  }
+  const routes = data?.endpoints ?? [];
+  const right: FlowNode[] = routes.slice(0, MAX_RIGHT).map((e) => {
+    const key = routeKey(e);
+    return {
+      key,
+      title: opLabel(e),
+      titleMono: true,
+      badge: <CodeBadge code={e.last_http_status} ok={e.last_status === "success"} />,
+      meta: shortRoute(e),
+      stat: (
+        <>
+          <B>{fmt(e.count)}</B> calls · p95 <B className={latTone(e.p95_ms)}>{formatLatency(e.p95_ms)}</B> · errors{" "}
+          <B className={e.failed ? "text-err-text" : undefined}>{formatRate(e.failed, e.count)}</B>
+        </>
+      ),
+      tooltip: `${shortRoute(e)} — click to filter live requests`,
+      selected: filter?.route === key,
+      onClick: () => toggleFilter({ clientId: scopeId, supplier: null, route: key, label: scope ? `${scope.code} → ${opLabel(e)}` : opLabel(e) }),
+    };
+  });
 
   return (
     <PageFrame
       crumbs={crumbs}
       actions={
-        <Button icon={paused ? Play : Pause} onClick={togglePause}>
-          {paused ? "Resume" : "Pause"}
-        </Button>
+        <button
+          type="button"
+          onClick={togglePause}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+            paused ? "border-warn/70 bg-warn/12 text-warn hover:bg-warn/20" : "border-line-strong bg-control text-ink hover:bg-overlay",
+          )}
+        >
+          {paused ? <Play size={13} fill="currentColor" aria-hidden /> : <Pause size={13} fill="currentColor" aria-hidden />}
+          {paused ? `Resume · ${fmt(pendingCount)} new` : "Pause"}
+        </button>
       }
     >
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">Live traffic</h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
-            <span className={cn("inline-flex items-center gap-2", liveTone)} role="status">
-              <span className={cn("size-2 rounded-full bg-current", !paused && !error && "live-dot")} aria-hidden />
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">Live traffic</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-subtle">
+            <span className={cn("inline-flex items-center gap-1.5 font-semibold", liveTone)} role="status">
+              <span className={cn("size-1.75 rounded-full bg-current", !paused && !error && "live-dot")} aria-hidden />
               {liveLabel}
             </span>
+            <span>·</span>
+            <span>{scope ? `Every OBLIX API call ${scope.code} makes, as it happens` : `Every OBLIX API call from all ${clientCount} clients, as it happens`}</span>
+            <span>·</span>
             <span>
-              Every OBLIX API call {client.client_code} makes, as it happens · aggregates over the last {data?.window_minutes ?? 60} min
+              aggregates over the last {win} min
+              {data?.summary.truncated ? ` (newest ${fmt(WINDOW_ROW_CAP)} calls)` : ""}
             </span>
           </div>
         </div>
-        <div className="ml-auto">{picker}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">{controls}</div>
       </div>
 
       {error ? <ErrorBanner message={`Could not refresh: ${error}`} /> : null}
 
-      <section aria-label="Summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-[repeat(4,1fr)_1.6fr]">
-        <Stat label="Calls in the last minute" value={data ? String(lastMinute) : "…"} />
-        <Stat label="Success" value={data?.summary.success_rate != null ? `${(data.summary.success_rate * 100).toFixed(1)}%` : "—"} />
-        <Stat label="p95 latency" value={formatLatency(data?.summary.p95_ms)} />
-        <Stat label="Errors" value={data ? String(data.summary.failed) : "…"} tone={data?.summary.failed ? "text-err-text" : undefined} />
-        <div className="col-span-2 flex flex-col gap-1.5 bg-surface px-[18px] py-3.5 md:col-span-1">
-          <span className="text-xs text-ink-subtle">Calls per minute</span>
-          <Sparkline values={data?.summary.per_minute ?? []} failed={data?.summary.failed_per_minute ?? []} />
-        </div>
-      </section>
+      <KpiStrip data={data} all={all} scopeCode={scope?.code ?? null} metaOf={metaOf} />
 
       <Card
         flush
         title="Request flow"
         meta="Consuming app → OBLIX (token, scope, connection, credentials) → supplier"
         action={
-          <span className="hidden gap-3.5 text-xs text-ink-subtle sm:flex">
+          <span className="hidden gap-3.5 text-[11.5px] text-ink-subtle sm:flex">
             <Legend color={ACCENT} label="In flight" />
             <Legend color={OK} label="Success" />
             <Legend color={ERR} label="Failed or blocked" />
@@ -322,227 +401,83 @@ function TrafficView({
       >
         {!data ? (
           <Loading rows={4} />
-        ) : apps.length === 0 ? (
+        ) : left.length === 0 ? (
           <EmptyState title="No calls in this window">
-            Calls made with {client.client_code}&apos;s tokens appear here within a few seconds. Try{" "}
-            <span className="font-mono text-ink-soft">GET /api/v1/client/connections</span> with one of its tokens.
+            {scope ? `Calls made with ${scope.code}'s tokens` : "Calls made with any client token"} appear here within a few seconds. Try{" "}
+            <span className="font-mono text-ink-soft">GET /api/v1/client/connections</span> with a client token.
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="flex min-w-[940px] items-center px-5 py-6">
-              <div className="flex flex-1 flex-col gap-3.5">
-                {apps.map((a) => {
-                  const key = appKey(a.token_id);
-                  const dots = anim.pulses
-                    .filter((p) => p.app === key)
-                    .map((p) => ({ p, pr: progress(p) }))
-                    .filter(({ p, pr }) => pr >= 0 && (p.blocked ? pr < 1.1 : pr < 0.45));
-                  return (
-                    <div key={key} className="flex h-16 items-center">
-                      <div className="flex w-[220px] flex-none flex-col gap-0.5 rounded-[10px] border border-line-field bg-raised px-3 py-2.5">
-                        <span className="truncate text-[13px] text-ink">{a.token_name}</span>
-                        <span className="truncate font-mono text-[11px] text-ink-subtle">{a.token_prefix ? `${a.token_prefix}…` : "—"}</span>
-                        <span className="text-[11px] text-ink-subtle">
-                          <span className="font-mono text-ink-muted">{a.count}</span> calls · last {formatRelative(a.last_at)}
-                        </span>
-                      </div>
-                      <Lane active={dots.length > 0}>
-                        {dots.map(({ p, pr }) => (
-                          <Dot
-                            key={p.key}
-                            left={p.blocked ? Math.min(pr / 0.45, 1) : pr / 0.45}
-                            color={p.blocked && pr > 0.4 ? ERR : ACCENT}
-                          />
-                        ))}
-                      </Lane>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div
-                className={cn(
-                  "flex w-[170px] flex-none self-stretch flex-col items-center justify-center gap-2.5 rounded-xl border bg-hub px-3.5 py-4 text-center transition-colors duration-300",
-                  hubBlocked ? "border-err/85" : "border-accent/50",
-                )}
-              >
-                <LogoMark size={34} />
-                <span className="text-[13px] font-semibold tracking-[0.14em]">OBLIX</span>
-                <span className="text-[11px] leading-relaxed text-ink-subtle">
-                  verify token
-                  <br />
-                  check scope
-                  <br />
-                  decrypt credentials
-                  <br />
-                  call supplier
-                </span>
-                <span className={cn("text-[11px]", hubBlocked ? "text-err-text" : "text-ink-subtle")} aria-live="polite">
-                  {hubBlocked ? `Blocked: ${blockedEvent?.error_code ?? "refused"}` : env ? `${env} only` : "All environments"}
-                </span>
-              </div>
-
-              <div className="flex flex-[1.15] flex-col gap-2.5">
-                {eps.map((e) => {
-                  const key = epKey(e);
-                  const mine = anim.pulses.filter((p) => p.ep === key && !p.blocked).map((p) => ({ p, pr: progress(p) }));
-                  const dots = mine.filter(({ pr }) => pr >= 0.45 && pr < 1);
-                  const flash = mine.find(({ pr }) => pr >= 1 && pr < 1 + FLASH_MS / FLIGHT_MS);
-                  const errRate = e.count ? (e.failed / e.count) * 100 : 0;
-                  return (
-                    <div key={key} className="flex h-[60px] items-center">
-                      <Lane active={dots.length > 0}>
-                        {dots.map(({ p, pr }) => (
-                          <Dot key={p.key} left={(pr - 0.45) / 0.55} color={pr > 0.85 ? (p.ok ? OK : ERR) : ACCENT} />
-                        ))}
-                      </Lane>
-                      <div
-                        className={cn(
-                          "flex w-[260px] flex-none flex-col gap-[3px] rounded-[10px] border bg-raised px-3 py-2 transition-colors duration-200",
-                          flash ? (flash.p.ok ? "border-ok/75" : "border-err/85") : "border-line-field",
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="truncate font-mono text-[13px] text-ink">{opLabel(e)}</span>
-                          <span className={cn("ml-auto rounded-full px-1.5 font-mono text-[11px]", resultTone({ ...e, status: e.last_status, http_status: e.last_http_status, error_code: e.last_error_code, blocked_at_oblix: false }))}>
-                            {e.last_http_status}
-                          </span>
-                        </div>
-                        <span className="truncate font-mono text-[11px] text-ink-subtle" title={`${e.method} ${e.endpoint}`}>
-                          {e.method} {e.endpoint.replace(/^\/api\/v1/, "")}
-                        </span>
-                        <span className="text-[11px] text-ink-subtle">
-                          <span className="font-mono text-ink-muted">{e.count}</span> calls · p95 <span className="font-mono text-ink-muted">{formatLatency(e.p95_ms)}</span> · errors{" "}
-                          <span className={cn("font-mono", e.failed ? "text-err-text" : "text-ink-muted")}>{errRate.toFixed(errRate && errRate < 10 ? 1 : 0)}%</span>
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <FlowDiagram
+            left={left}
+            right={right}
+            moreLeft={moreLeft}
+            moreRight={Math.max(0, routes.length - MAX_RIGHT)}
+            envLabel={env === "production" ? "Production" : env === "sandbox" ? "Sandbox" : "All environments"}
+            queue={queue}
+            pollMs={POLL_MS}
+            paused={paused}
+            reduceMotion={reduce}
+          />
         )}
       </Card>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <Card flush title="Live requests" meta="Newest first · payloads and credentials are never stored">
-          {!data ? (
-            <Loading rows={6} />
-          ) : feed.length === 0 ? (
-            <p className="px-5 pb-5 text-sm text-ink-subtle">No calls yet.</p>
-          ) : (
-            <Table
-              head={
-                <tr>
-                  <Th>Time</Th>
-                  <Th>App</Th>
-                  <Th>Operation</Th>
-                  <Th>Result</Th>
-                  <Th className="text-right">Latency</Th>
-                  <Th>Request ID</Th>
-                </tr>
-              }
-            >
-              {feed.map((e) => (
-                <tr key={e.id} className={cn("border-t border-line-soft hover:bg-raised", baseline !== null && e.id > baseline && "row-in")}>
-                  <Td className="font-mono text-xs whitespace-nowrap text-ink-subtle">{formatClock(e.created_at)}</Td>
-                  <Td className="max-w-48 truncate whitespace-nowrap">{e.token_name ?? "—"}</Td>
-                  <Td className="font-mono text-xs whitespace-nowrap">{opLabel(e)}</Td>
-                  <Td>
-                    <span className={cn("rounded-full px-[7px] py-px font-mono text-[11px] whitespace-nowrap", resultTone(e))}>{resultLabel(e)}</span>
-                  </Td>
-                  <Td className="text-right font-mono text-xs text-ink-muted">{formatLatency(e.latency_ms)}</Td>
-                  <Td className="font-mono text-xs text-ink-subtle">{e.request_id ? `${e.request_id.slice(0, 12)}…` : "—"}</Td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </Card>
+      {data && all ? (
+        <>
+          <ClientsTable data={data} metaOf={metaOf} onPick={(id) => onScope(id)} />
+          <MatrixCard
+            data={data}
+            metaOf={metaOf}
+            metric={metric}
+            onMetric={setMetric}
+            filter={filter}
+            onCell={(clientId, supplier) => toggleFilter({ clientId, supplier, route: null, label: `${metaOf(clientId).code} → ${supplier}` }, true)}
+          />
+        </>
+      ) : null}
+      {data && scope ? (
+        <RoutesTable
+          data={data}
+          clientLabel={scope.code}
+          filter={filter}
+          onPick={(e) => toggleFilter({ clientId: scope.id, supplier: null, route: routeKey(e), label: opLabel(e) }, true)}
+        />
+      ) : null}
 
-        <Card title="Problems" meta={data ? `last ${data.window_minutes} min` : undefined}>
-          {!data ? (
-            <Loading rows={3} />
-          ) : data.problems.length === 0 ? (
-            <p className="text-sm text-ink-subtle">No failed calls in this window.</p>
-          ) : (
-            <ul className="flex flex-col text-[13px]">
-              {data.problems.slice(0, 6).map((p) => (
-                <li key={`${p.error_code}-${p.operation}-${p.supplier_slug}`} className="flex gap-2.5 border-t border-line-soft py-2.5 first:border-t-0 first:pt-0">
-                  <AlertCircle size={16} strokeWidth={2.2} className={cn("mt-0.5 shrink-0", p.blocked_at_oblix || p.error_code === "SUPPLIER_TIMEOUT" ? "text-err-text" : "text-warn")} aria-hidden />
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span>
-                      <span className="font-mono">{p.error_code}</span> on <span className="font-mono">{opLabel(p)}</span>
-                    </span>
-                    <span className="text-xs text-ink-subtle">
-                      {PROBLEM_TEXT[p.error_code] ?? "The call failed."}{" "}
-                      {p.blocked_at_oblix ? "Stopped at OBLIX; the supplier was never called." : null} Last {formatRelative(p.last_at)}.
-                    </span>
-                  </div>
-                  <span className="font-mono text-ink-muted">{p.count}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href={`/audit-logs`} className="mt-3 inline-block text-[13px] text-accent-text hover:underline">
-            Open audit log
-          </Link>
-        </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div ref={liveRef} className="min-w-0 scroll-mt-4">
+          <LiveRequests
+            events={feed}
+            loading={!data}
+            all={all}
+            metaOf={metaOf}
+            filter={filter}
+            onClearFilter={() => setFilter(null)}
+            errOnly={errOnly}
+            onErrOnly={setErrOnly}
+            query={query}
+            onQuery={setQuery}
+            fresh={fresh}
+          />
+        </div>
+        <ProblemsCard data={data} metaOf={metaOf} />
       </div>
     </PageFrame>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 bg-surface px-[18px] py-3.5">
-      <span className="text-xs text-ink-subtle">{label}</span>
-      <span className={cn("font-mono text-xl font-medium tabular", tone)}>{value}</span>
-    </div>
-  );
+function B({ children, className }: { children: ReactNode; className?: string }) {
+  return <b className={cn("font-mono text-[11.5px] font-medium", className ?? "text-ink")}>{children}</b>;
+}
+
+function IdBadge({ children }: { children: ReactNode }) {
+  return <span className="rounded-md bg-overlay px-1.5 py-px font-mono text-[11px] font-medium text-ink-subtle">{children}</span>;
 }
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />
+      <span className="size-1.75 rounded-full" style={{ background: color }} aria-hidden />
       {label}
     </span>
-  );
-}
-
-function Lane({ active, children }: { active: boolean; children: React.ReactNode }) {
-  return (
-    <div className="relative h-0.5 flex-1 transition-colors duration-300" style={{ background: active ? "color-mix(in srgb, var(--color-accent) 45%, transparent)" : "var(--color-line-field)" }} aria-hidden>
-      {children}
-    </div>
-  );
-}
-
-function Dot({ left, color }: { left: number; color: string }) {
-  return (
-    <span
-      className="absolute top-1/2 -mt-1 -ml-1 size-2 rounded-full"
-      style={{ left: `${(Math.max(0, Math.min(1, left)) * 100).toFixed(1)}%`, background: color, boxShadow: `0 0 10px ${color}` }}
-    />
-  );
-}
-
-function Sparkline({ values, failed }: { values: number[]; failed: number[] }) {
-  const max = Math.max(1, ...values);
-  if (values.length === 0) return <div className="h-7" />;
-  return (
-    <div className="flex h-7 items-end gap-px" role="img" aria-label={`${values.reduce((a, b) => a + b, 0)} calls in the window`}>
-      {values.map((v, i) => {
-        const h = v ? Math.max(2, (v / max) * 28) : 1;
-        const bad = failed[i] ?? 0;
-        return (
-          <span key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-[1px]" style={{ height: h }}>
-            {bad ? <span className="bg-err" style={{ height: `${(bad / v) * 100}%` }} /> : null}
-            <span className={cn("flex-1", v ? "bg-accent/70" : "bg-line-strong")} />
-          </span>
-        );
-      })}
-    </div>
   );
 }

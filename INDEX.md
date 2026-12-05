@@ -51,6 +51,7 @@ Map of modules and important files. Updated with every task.
 | `app/services/changes.py` | `apply_changes()` — PATCH helper returning a from/to diff for audit |
 | `app/schemas/client.py` | Client request/response models |
 | `app/api/v1/admin/clients.py` | `GET/POST /admin/clients` (rows with usage counts), `GET/PATCH /admin/clients/{id}`, `GET /admin/clients/{id}/traffic` |
+| `app/api/v1/admin/traffic.py` | `GET /admin/traffic` — live traffic for all clients, or one with `client_id` |
 | `app/core/operations.py` | `SupplierOperation` enum, `IDEMPOTENT_OPERATIONS` |
 | `app/core/url_safety.py` | SSRF helpers: allowed-host normalisation, base-URL validation, public-IP check |
 | `app/db/models/supplier.py` | `Supplier`, `SupplierCapability`, `SupplierAllowedHost` |
@@ -106,7 +107,7 @@ Map of modules and important files. Updated with every task.
 | `app/api/v1/admin/connection_tests.py` | `POST /admin/profiles/{id}/test`, `GET /{id}/tests` |
 | `app/services/dashboard_service.py` | Dashboard counts, needs-attention list, connection health, system info |
 | `app/db/models/request_log.py` | `ClientRequestLog` — one row per client API call (no payloads or secrets) |
-| `app/services/request_log_service.py` | `record()` (best effort), `traffic()` window aggregates, `blocked_at_oblix()`, `prune()` |
+| `app/services/request_log_service.py` | `record()` (best effort), `traffic()` window aggregates for one client or all (per client, route, supplier, client × supplier cell, app, problem), `blocked_at_oblix()`, `prune()` |
 | `app/schemas/traffic.py` | Live traffic response models |
 | `app/api/v1/admin/dashboard.py` | `GET /admin/dashboard` |
 | `app/cli.py` | Management CLI: `generate-secrets`, `sync-rbac`, `create-admin`, `reencrypt-credentials`, `prune-request-logs` |
@@ -148,7 +149,7 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/app/(dashboard)/page.tsx` | Overview |
 | `src/app/(dashboard)/clients/`, `suppliers/`, `connections/` | List + `[id]` detail pages (`?new=1` opens the create dialog) |
 | `src/app/(dashboard)/tokens/`, `audit-logs/`, `admins/` | Client tokens, audit log, administrators |
-| `src/app/(dashboard)/traffic/` | Live traffic (`?client=ID`) |
+| `src/app/(dashboard)/traffic/` | Live traffic: all clients, or one with `?client=ID` |
 | `src/app/(dashboard)/playground/` | Playground: client API calls with a client token |
 | `src/components/shell/` | `PageFrame` (breadcrumbs, actions, `Columns`), `CommandPalette` (Cmd/Ctrl+K), `LogoMark` |
 | `src/components/Sidebar.tsx` | Navigation with counts, user block, sign out |
@@ -162,7 +163,10 @@ Dark, Linear-style UI built from the approved mockups (design tokens in `globals
 | `src/features/tokens/` | `TokensScreen`, `TokenTable` + `useTokenActions` (rotate/revoke), `CreateTokenModal`, `RawTokenModal` (show-once) |
 | `src/features/audit/AuditScreen.tsx` | Filterable audit log with expandable rows |
 | `src/features/admins/AdminsScreen.tsx` | Administrators and role permission matrix |
-| `src/features/traffic/LiveTraffic.tsx` | Animated request flow, summary, live feed, problems; 2.5 s polling, pause, reduced motion |
+| `src/features/traffic/LiveTraffic.tsx` | Live traffic page: scope and environment, 2.5 s polling, pause with held-back count, live filters |
+| `src/features/traffic/FlowDiagram.tsx` | Request flow: SVG wires and animated calls (client/app → OBLIX → route), reduced motion |
+| `src/features/traffic/TrafficPanels.tsx` | KPIs and stacked calls chart, clients table, client × supplier matrix, routes table, live requests, problems |
+| `src/features/traffic/trafficUi.tsx` | Client colors, latency and result tones, badges, share bars, sparklines |
 | `src/features/playground/` | `PlaygroundScreen` (token check, supplier/operation, hotel ids, editable body, Send/Cancel), `templates.ts` (each supplier's body, as in the Postman collection), `code.ts` (Python and curl snippets, XML view), `clientCall.ts` (bearer-token fetch, no cookie), `ResponseView`, `summaryReaders.ts` (each supplier's availability answer read into offers, with cache-rate-supplier's RO / BB rules), `summary.ts` + `SummaryView` (hotels, offers, room types, boards, RO / BB min and max per currency and per hotel) |
 | `src/features/auth/` | `AuthProvider` (`useAuth()`: `admin`, `can()`, `logout()`), `LoginForm`, `RequirePermission`/`NoAccess` |
 | `src/lib/api.ts` | `apiFetch()` (JSON, CSRF header on unsafe methods, 401 event) + `ApiError` |

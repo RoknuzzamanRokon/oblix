@@ -17,6 +17,7 @@ from app.api.v1.admin import (
     profiles,
     suppliers,
     tokens,
+    traffic,
 )
 
 admin_router = APIRouter(prefix="/admin")
@@ -32,3 +33,4 @@ admin_router.include_router(adapters.router)
 admin_router.include_router(connection_config.router)
 admin_router.include_router(connection_tests.router)
 admin_router.include_router(dashboard.router)
+admin_router.include_router(traffic.router)
