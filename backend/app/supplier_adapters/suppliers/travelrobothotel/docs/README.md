@@ -136,8 +136,8 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/travelrobothotel/avail
 
 - Dates are `dd.MM.yyyy`: `2027-01-15` answers `GE0021`.
 - At most 100 hotels per search.
-- 100 hotels answer about 10 MB (OBLIX's limit is 30 MB): when OBLIX answers "The
-  supplier response is too large.", send fewer hotels.
+- 100 hotels answer about 10 MB (OBLIX's limit is 30 MB): when OBLIX answers
+  `SUPPLIER_RESPONSE_TOO_LARGE`, send fewer hotels.
 
 Content (one hotel per call):
 

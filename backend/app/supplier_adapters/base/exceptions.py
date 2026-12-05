@@ -105,3 +105,23 @@ class SupplierApiError(OblixError):
         )
         self.supplier_status = supplier_status
         self.retryable = retryable
+
+
+class SupplierResponseTooLargeError(SupplierApiError):
+    """The supplier's answer passed OBLIX's size limit (supplier_max_response_bytes).
+
+    The supplier answered; OBLIX stopped reading. Not retryable: the same request gets
+    the same answer. A client asks for less in one request (fewer hotels), for example
+    by splitting its list in two. Its own code tells it apart from other supplier errors.
+    """
+
+    def __init__(self, limit_bytes: int, *, supplier_status: int | None = None) -> None:
+        megabytes = f"{round(limit_bytes / 1_048_576, 1):g}"
+        super().__init__(
+            f"The supplier response is larger than the {megabytes} MB OBLIX accepts. "
+            "Ask for less in one request (fewer hotels).",
+            supplier_status=supplier_status,
+            retryable=False,
+        )
+        self.code = ErrorCode.SUPPLIER_RESPONSE_TOO_LARGE
+        self.details["max_response_bytes"] = limit_bytes

@@ -5,6 +5,7 @@ Enforces, for every request:
   non-production), no redirects followed;
 - resolved IP addresses are public (DNS rebinding / internal network protection);
 - profile timeout; retries only for idempotent calls on network errors / 502-504;
+- answers up to supplier_max_response_bytes (decompressed), counted while they are read;
 - authentication via the connection's auth strategy;
 - logs with method, host, path, status and latency only (no headers, query or bodies).
 """
@@ -24,7 +25,11 @@ from app.core.config import get_settings
 from app.core.url_safety import LOOPBACK_HOSTS, host_matches, is_public_ip
 from app.supplier_adapters.base.auth import AuthStrategy
 from app.supplier_adapters.base.connection import ResolvedConnection
-from app.supplier_adapters.base.exceptions import SupplierApiError, SupplierTimeoutError
+from app.supplier_adapters.base.exceptions import (
+    SupplierApiError,
+    SupplierResponseTooLargeError,
+    SupplierTimeoutError,
+)
 
 logger = logging.getLogger("oblix.supplier_http")
 
@@ -137,7 +142,15 @@ class SupplierHttpClient:
             self.attempts += 1
             started = time.perf_counter()
             try:
-                response = await self._client.send(request)
+                response = await self._client.send(request, stream=True)
+                retry = response.status_code in RETRYABLE_STATUS and attempt < max_attempts
+                if retry:
+                    await response.aclose()
+                else:
+                    await self._read_body(response)
+            except SupplierResponseTooLargeError as exc:
+                self._log(request, exc.supplier_status, started, attempt, "too_large")
+                raise
             except httpx.TimeoutException as exc:
                 self._log(request, None, started, attempt, "timeout")
                 if attempt < max_attempts:
@@ -154,18 +167,28 @@ class SupplierHttpClient:
                 ) from exc
 
             self._log(request, response.status_code, started, attempt, None)
-            if response.status_code in RETRYABLE_STATUS and attempt < max_attempts:
-                await response.aclose()
+            if retry:
                 await asyncio.sleep(_BACKOFF_BASE * 2 ** (attempt - 1))
                 continue
-            if len(response.content) > self.settings.supplier_max_response_bytes:
-                raise SupplierApiError(
-                    "The supplier response is too large. Ask for less (fewer hotels).",
-                    supplier_status=response.status_code,
-                    retryable=False,
-                )
             return response
         raise SupplierApiError("The supplier request failed.", retryable=True)  # pragma: no cover
+
+    async def _read_body(self, response: httpx.Response) -> None:
+        """Read the body (decompressed), and stop as soon as it passes the size limit: an
+        oversized answer is refused before it is all in memory, not after."""
+        limit = self.settings.supplier_max_response_bytes
+        chunks: list[bytes] = []
+        size = 0
+        try:
+            async for chunk in response.aiter_bytes():
+                size += len(chunk)
+                if size > limit:
+                    raise SupplierResponseTooLargeError(limit, supplier_status=response.status_code)
+                chunks.append(chunk)
+        finally:
+            await response.aclose()
+        # As httpx's own Response.aread() keeps it: .content, .text and .json() work as usual.
+        response._content = b"".join(chunks)
 
     def _log(
         self,

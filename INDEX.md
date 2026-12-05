@@ -85,7 +85,7 @@ Map of modules and important files. Updated with every task.
 | `app/supplier_adapters/base/auth.py` | Auth strategies: none, basic, api_key, bearer, OAuth2 client credentials (cached) |
 | `app/supplier_adapters/base/adapter.py` | `SupplierAdapter` base (`execute`, `passthrough`, `test_connection`), `check_response()` |
 | `app/supplier_adapters/base/http.py` | `SupplierHttp` protocol used by adapters |
-| `app/supplier_adapters/base/exceptions.py` | `SupplierAuthError`, `SupplierTimeoutError`, `SupplierApiError` |
+| `app/supplier_adapters/base/exceptions.py` | `SupplierAuthError`, `SupplierTimeoutError`, `SupplierApiError`, `SupplierResponseTooLargeError` |
 | `app/supplier_adapters/registry.py` | Adapter registry by slug, `BUILTIN_MODULES` |
 | `app/supplier_adapters/suppliers/mock/` | Mock supplier adapter (non-production only) |
 | `app/supplier_adapters/suppliers/` | Concrete supplier adapters |
@@ -96,7 +96,7 @@ Map of modules and important files. Updated with every task.
 | `app/schemas/connection_config.py` | Endpoint / auth / readiness models |
 | `app/api/v1/admin/connection_config.py` | `GET/PUT /admin/profiles/{id}/endpoints`, `GET/PUT /{id}/auth`, `GET /{id}/readiness` |
 | `app/connection_manager/resolver.py` | `ConnectionResolver`: token client → supplier → own profile → capability → endpoints → required secrets → `ResolvedConnection` |
-| `app/connection_manager/http_client.py` | `SupplierHttpClient`: allowed hosts, https, DNS/private-IP block, no redirects, timeouts, idempotent retries, safe logs |
+| `app/connection_manager/http_client.py` | `SupplierHttpClient`: allowed hosts, https, DNS/private-IP block, no redirects, timeouts, idempotent retries, answer size limit (read as a stream), safe logs |
 | `app/connection_manager/executor.py` | `execute()` — runs adapter operation, sanitises unexpected failures |
 | `app/core/idempotency.py` | In-memory `Idempotency-Key` store for booking/cancel (single instance) |
 | `app/services/client_connection_service.py` | Client-safe connection listing / selected connection |

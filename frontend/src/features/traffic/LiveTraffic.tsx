@@ -57,6 +57,8 @@ const PROBLEM_TEXT: Record<string, string> = {
   SUPPLIER_AUTH_FAILED: "The supplier rejected this connection's credentials. Check them on the connection page.",
   SUPPLIER_TIMEOUT: "The supplier did not answer within the connection timeout.",
   SUPPLIER_API_ERROR: "The supplier returned an error. Its response body is not stored.",
+  SUPPLIER_RESPONSE_TOO_LARGE:
+    "The supplier answered, but the answer was larger than OBLIX accepts (OBLIX_SUPPLIER_MAX_RESPONSE_BYTES). Ask for fewer hotels per request.",
   SUPPLIER_NOT_FOUND: "No supplier with this slug exists.",
   SUPPLIER_DISABLED: "The supplier is disabled in OBLIX.",
   SUPPLIER_ACCESS_DENIED: "This client has no connection to the supplier.",
