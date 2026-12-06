@@ -4,7 +4,8 @@ Enforces, for every request:
 - target host is one of the supplier's allowed hosts, https only (http for loopback in
   non-production), no redirects followed;
 - resolved IP addresses are public (DNS rebinding / internal network protection);
-- profile timeout; retries only for idempotent calls on network errors / 502-504;
+- profile timeout; retries only for idempotent calls on network errors / 502-504 /
+  Cloudflare's 520-524;
 - answers up to supplier_max_response_bytes (decompressed), counted while they are read;
 - authentication via the connection's auth strategy;
 - logs with method, host, path, status and latency only (no headers, query or bodies).
@@ -33,7 +34,7 @@ from app.supplier_adapters.base.exceptions import (
 
 logger = logging.getLogger("oblix.supplier_http")
 
-RETRYABLE_STATUS = frozenset({502, 503, 504})
+RETRYABLE_STATUS = frozenset({502, 503, 504, 520, 521, 522, 523, 524})  # 52x: Cloudflare
 # The outgoing side of a connection, not a listening socket: any local IPv4 address.
 IPV4_ANY = "0.0.0.0"  # noqa: S104
 _BACKOFF_BASE = 0.2

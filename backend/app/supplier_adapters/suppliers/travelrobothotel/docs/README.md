@@ -60,8 +60,15 @@ authentication failure that says so.
   answers `GE0002` "Invalid token code" (one retry; cache-rate-supplier saw GE0002 once
   for a good token too).
 - Wrong credentials: HTTP 200, `HasError` true, `GE0001` "Unauthorised access".
-  cache-rate-supplier tries a refused token request 3 times before it stops; OBLIX
-  reports it at once.
+  **Travelrobot also answers GE0001 now and then for credentials that work**: on
+  2026-12-05 one connection had 18 GE0001 among 4,586 searches, each one between
+  successful searches with the same credentials, in the hours Travelrobot also answered
+  503, 520 and timeouts (cache-rate-supplier tries a refused token request 3 times for
+  this reason). So OBLIX reports GE0001 as an authentication failure only when it has
+  not issued a token for these credentials in the last 120 minutes (the token's
+  lifetime); otherwise as a retryable supplier error, and the cached token stays for
+  the next call. OBLIX does not wait and ask again itself: a search can already take
+  90 s, then a new token and a second search.
 - The connection test asks a new token; it runs no search. It also proves the IP
   address is let in.
 
@@ -154,12 +161,13 @@ Travelrobot answers HTTP 200 for its own errors: `{"HasError": true, "ErrorCode"
 
 | Travelrobot answer | OBLIX |
 |---|---|
-| Token: `GE0001` "Unauthorised access" | authentication failed: channel code or password |
+| Token: `GE0001` "Unauthorised access" | authentication failed: channel code or password; a retryable supplier error when the same credentials got a token in the last 120 minutes |
 | Token: another error, or no token | supplier error "Travelrobot token request failed: <code>: <message>" |
 | HTTP 403 "Unauthorised access!" (Cloudflare) | authentication failed: the OBLIX server's IPv4 address is not whitelisted |
 | `GE0002` "Invalid token code" | a new token and one retry; refused again: authentication failed |
 | `GE0006`, `GE0021`, any other error | returned to the client as it is |
 | HTTP 429 / other (e.g. 503 "The service is unavailable.", seen once for GetHotelDetails) | rate limit / supplier error with the status |
+| HTTP 520 (Cloudflare: Travelrobot's server sent an empty or broken answer), seen 2026-12-05 | supplier error with the status, retryable (as 521-524) |
 
 ## Limits
 
@@ -183,3 +191,4 @@ Travelrobot answers HTTP 200 for its own errors: `{"HasError": true, "ErrorCode"
 |---|---|---|
 | 2026-11-30 | CreateTokenV2, SearchHotel and GetHotelDetails on api.bookingagora.com over IPv4, made-up credentials / token | token: HTTP 200 `GE0001` "Unauthorised access"; both methods: HTTP 200 `GE0002` "Invalid token code" (GetHotelDetails answered 503 "The service is unavailable." once, then GE0002); an unknown method: an HTML WCF "Service" page. The machine used was let in (no 403) |
 | 2026-11-30 | Both operations and the connection test through the adapter and OBLIX's HTTP client with `ipv4_only`, made-up credentials | authentication failed: channel code or password, as expected. A made-up cached token on GetHotelDetails: GE0002, one new token asked (refused, GE0001), 2 calls |
+| 2026-12-05 | First live day through OBLIX (client TRA001, cache-rate-supplier), `client_request_logs` | 4,586 searches answered; 18 SUPPLIER_AUTH_FAILED (GE0001, 26-104 s each, between successful searches), 20 HTTP 503, 1 HTTP 520, 9 timeouts at 90 s, 2 answers over 30 MB. cache-rate-supplier stops its run on SUPPLIER_AUTH_FAILED |

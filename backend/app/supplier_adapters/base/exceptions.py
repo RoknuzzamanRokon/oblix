@@ -17,7 +17,9 @@ from app.core.errors import ErrorCode, OblixError
 SUPPLIER_TEXT_LIMIT = 300
 SUPPLIER_CODE_LIMIT = 100
 # Supplier statuses after which the same request may work later.
-RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
+# 520-524: Cloudflare in front of a supplier could not get an answer from its server
+# (empty or broken answer, server down, connection or answer timed out).
+RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504, 520, 521, 522, 523, 524})
 # What an adapter reports as supplier_status for a supplier's own error codes that mean
 # "rate limit" / "temporarily unavailable", when the supplier itself answered HTTP 200.
 RATE_LIMIT_STATUS = 429

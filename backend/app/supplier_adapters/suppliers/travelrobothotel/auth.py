@@ -11,9 +11,13 @@ a call answers GE0002 "Invalid token code". Tokens are never logged or returned 
 clients.
 
 Errors come as HTTP 200 with HasError true, ErrorCode and ErrorMessage. GE0001
-"Unauthorised access" = wrong channel code or password. The API is behind Cloudflare,
-which answers HTTP 403 "Unauthorised access!" to an IP address Travelrobot has not
-whitelisted.
+"Unauthorised access" = wrong channel code or password, but Travelrobot also answers it
+now and then for credentials that work (2026-12-05: 18 GE0001 among 4,586 searches of
+one connection, every one between successful searches). So GE0001 for credentials that
+got a token less than 120 minutes ago (the token's lifetime) is a temporary refusal the
+client may ask again for; otherwise it is an authentication failure. The API is behind
+Cloudflare, which answers HTTP 403 "Unauthorised access!" to an IP address Travelrobot
+has not whitelisted.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ CHANNEL_PASSWORD = "channel_password"
 
 TOKEN_PATH = "/v0/General.svc/Rest/Json/CreateTokenV2"
 TOKEN_SECONDS = 90 * 60  # valid 120 minutes: renewed after 90, as cache-rate-supplier
+TOKEN_LIFETIME = 120 * 60
 WRONG_CREDENTIALS = "GE0001"
 
 HEADERS = {"Accept": "application/json", "Accept-Encoding": "gzip"}
@@ -69,10 +74,31 @@ def error_code(data: Any) -> str | None:
 @dataclass
 class _Token:
     value: str
+    issued_at: float
     expires_at: float
 
 
-async def _create(connection: ResolvedConnection, http: SupplierHttp) -> _Token:
+def _refused(code: str, accepted_at: float | None) -> Exception:
+    """GE0001: an authentication failure, unless Travelrobot issued a token for the same
+    credentials less than TOKEN_LIFETIME ago; then a temporary refusal (retryable)."""
+    elapsed = None if accepted_at is None else time.monotonic() - accepted_at
+    if elapsed is not None and elapsed < TOKEN_LIFETIME:
+        return SupplierApiError(
+            "Travelrobot refused a new token (GE0001 Unauthorised access) for the channel "
+            f"code and password it accepted {int(elapsed // 60)} minutes ago: a temporary "
+            "Travelrobot problem, ask again.",
+            supplier_code=code,
+            retryable=True,
+        )
+    return SupplierAuthError(
+        "Travelrobot rejected the channel code or password.", supplier_code=code
+    )
+
+
+async def _create(
+    connection: ResolvedConnection, http: SupplierHttp, accepted_at: float | None = None
+) -> _Token:
+    """A new token. `accepted_at`: when Travelrobot last issued one for these credentials."""
     response = await http.request(
         "POST",
         connection.base_url.rstrip("/") + TOKEN_PATH,
@@ -91,9 +117,7 @@ async def _create(connection: ResolvedConnection, http: SupplierHttp) -> _Token:
     data = parse_json_body(response)
     code = error_code(data)
     if code == WRONG_CREDENTIALS:
-        raise SupplierAuthError(
-            "Travelrobot rejected the channel code or password.", supplier_code=code
-        )
+        raise _refused(code, accepted_at)
     if code is not None:
         raise SupplierApiError(
             f"Travelrobot token request failed: {describe(data)}", supplier_code=code
@@ -102,7 +126,8 @@ async def _create(connection: ResolvedConnection, http: SupplierHttp) -> _Token:
     token = result.get("TokenCode") if isinstance(result, dict) else None
     if not token:
         raise SupplierApiError("Travelrobot token request failed: no token in the answer.")
-    return _Token(str(token), time.monotonic() + TOKEN_SECONDS)
+    now = time.monotonic()
+    return _Token(str(token), now, now + TOKEN_SECONDS)
 
 
 class TokenCache:
@@ -142,7 +167,11 @@ class TokenCache:
                 or cached.value == rejected
                 or cached.expires_at <= time.monotonic()
             ):
-                cached = await _create(connection, http)
+                # A failed request keeps the old entry: its issued_at still says when
+                # these credentials last worked.
+                cached = await _create(
+                    connection, http, cached.issued_at if cached is not None else None
+                )
                 self._tokens[key] = cached
             return cached.value
 
