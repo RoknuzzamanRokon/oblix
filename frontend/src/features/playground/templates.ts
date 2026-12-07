@@ -526,6 +526,39 @@ export const SUPPLIERS: SupplierTemplate[] = [
       },
     },
   },
+  {
+    slug: "elonghotel",
+    name: "eLong",
+    codes: "Hotel ids from s_eLonghotel_master.",
+    operations: {
+      availability: {
+        single: true,
+        stay: true,
+        build: (s) => ({
+          Request: {
+            ArrivalDate: s.checkIn,
+            DepartureDate: s.checkOut,
+            HotelIds: first(s.ids),
+            NumberOfAdults: s.adults,
+            NumberOfRooms: s.rooms,
+            PaymentType: "All",
+            Options: "2",
+          },
+        }),
+        notes: [
+          "Dates are yyyy-MM-dd.",
+          "One hotel per call outside mainland China (up to 10, comma separated, in mainland China).",
+          'Options "2" adds the room names; "2,12" also each rate plan\'s cancellation rules.',
+          "Version 1.62 and Local en_US are added when not sent.",
+        ],
+      },
+      content: {
+        single: true,
+        build: (s) => ({ Request: { HotelId: first(s.ids) } }),
+        notes: ['OBLIX asks for every part (Options "1,2,3,4,5,6") when Options is not sent.'],
+      },
+    },
+  },
 ];
 
 const BY_SLUG = new Map(SUPPLIERS.map((s) => [s.slug, s]));

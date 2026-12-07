@@ -138,6 +138,15 @@ const DOTW_BOARDS: Record<string, string> = {
 const PAXIMUM_RO_NAMES = ["room only", "ro", "no meal", "no meals"];
 const PAXIMUM_BB_NAMES = ["bed & breakfast", "bed and breakfast", "bb", "breakfast"];
 
+/** eLong's board of one rate plan from meals.dayMealTable (the plan's name and BreakfastCount do not tell it). */
+function elongBoard(plan: Obj): [string | null, Kind | null] {
+  const days = objs(at(plan, "meals", "dayMealTable"));
+  if (days.length === 0) return [null, null];
+  const total = (key: string) => days.reduce((sum, day) => sum + (Number(text(day[key])) || 0), 0);
+  if (total("lunchShare") > 0 || total("dinnerShare") > 0) return ["Lunch or dinner", null];
+  return total("breakfastShare") > 0 ? ["Breakfast", "BB"] : ["No meals", "RO"];
+}
+
 /** Paximum's board of one room: by its board group, else (no group or Uncategorized) by its board name. */
 function paximumBoard(room: Obj): Kind | null {
   const groups = new Set(objs(room.boardGroups).map((g) => (typeof g.name === "string" ? g.name.trim().toLowerCase() : "")));
@@ -543,6 +552,27 @@ export const READERS: Record<string, SupplierReader> = {
             text(plan.Currency),
             text(plan.RoomStatus) === "1",
           );
+        }
+      }
+      return out.reading();
+    },
+  },
+
+  elonghotel: {
+    rule: "Room only = no breakfast, lunch or dinner in meals.dayMealTable, Bed & breakfast = breakfast and no lunch or dinner. Price = RatePlans[].TotalRate (eLong's selling price, Member). Only Status true, on the plan and every night, counts.",
+    notes: ["RatePlanName and BreakfastCount do not tell the board (live test 2026-12-07: every plan was named \"no breakfast\")."],
+    read(data) {
+      if (!has(data, "Code", "Result")) return null;
+      const out = new Answer();
+      for (const h of objs(at(data, "Result", "Hotels"))) {
+        const id = out.hotel(h.HotelId);
+        if (id === null) continue;
+        for (const room of objs(h.Rooms)) {
+          for (const plan of objs(room.RatePlans)) {
+            const [board, kind] = elongBoard(plan);
+            const sellable = plan.Status === true && objs(plan.NightlyRates).every((night) => night.Status === true);
+            out.offer(id, text(room.NameEn) ?? text(room.Name), board, kind, amount(plan.TotalRate), text(plan.CurrencyCode), sellable);
+          }
         }
       }
       return out.reading();

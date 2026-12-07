@@ -2,7 +2,7 @@
 
 This folder has one subfolder per supplier. This file explains how to add a new supplier,
 from the first facts to the first live call. It follows the pattern of the adapters
-already here (Hotelbeds to DidaTravel). `docs/GUIDE.md` covers the same dashboard steps
+already here (Hotelbeds to eLong). `docs/GUIDE.md` covers the same dashboard steps
 from an admin's side (`docs/*` is in `.gitignore`, so the guide is not in Git).
 
 ```

@@ -1402,6 +1402,84 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "eLong (elonghotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples (61790171 = The Westin Dhaka): take real ones from `s_eLonghotel_master`. Send eLong's `data` object; OBLIX adds `Version` 1.62 and `Local` en_US when they are not sent, and the account, method, timestamp and signature.",
+      "item": [
+        {
+          "name": "availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Request\": {\n    \"ArrivalDate\": \"2026-12-20\",\n    \"DepartureDate\": \"2026-12-21\",\n    \"HotelIds\": \"61790171\",\n    \"NumberOfAdults\": 1,\n    \"PaymentType\": \"All\",\n    \"Options\": \"2\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/elonghotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "elonghotel",
+                "availability"
+              ]
+            },
+            "description": "eLong hotel.detail.\n\n- Dates are `yyyy-MM-dd`, the hotel's local date.\n- `HotelIds` is one string: **one hotel per call outside mainland China**, up to 10\n  (comma separated) in mainland China.\n- `Options` \"2\" adds the room names; \"2,12\" also each rate plan's cancellation rules.\n- One hotel answered about 465 KB (191 rate plans). The board is in `meals`, not in\n  `RatePlanName`."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Request\": {\n    \"HotelId\": \"61790171\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/elonghotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "elonghotel",
+                "content"
+              ]
+            },
+            "description": "eLong hotel.static.info, one hotel per call. OBLIX asks for every part (`Options`\n\"1,2,3,4,5,6\") when `Options` is not sent."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
