@@ -558,7 +558,7 @@ export const READERS: Record<string, SupplierReader> = {
     },
   },
 
-  elonghotel: {
+  eLonghotel: {
     rule: "Room only = no breakfast, lunch or dinner in meals.dayMealTable, Bed & breakfast = breakfast and no lunch or dinner. Price = RatePlans[].TotalRate (eLong's selling price, Member). Only Status true, on the plan and every night, counts.",
     notes: ["RatePlanName and BreakfastCount do not tell the board (live test 2026-12-07: every plan was named \"no breakfast\")."],
     read(data) {
@@ -579,3 +579,10 @@ export const READERS: Record<string, SupplierReader> = {
     },
   },
 };
+
+const READERS_BY_SLUG = new Map(Object.entries(READERS).map(([slug, reader]) => [slug.toLowerCase(), reader]));
+
+/** The reader of a supplier's answer; slugs are matched ignoring case, as OBLIX does (eLonghotel = elonghotel). */
+export function readerOf(slug: string): SupplierReader | undefined {
+  return READERS_BY_SLUG.get(slug.toLowerCase());
+}

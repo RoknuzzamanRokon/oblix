@@ -527,7 +527,7 @@ export const SUPPLIERS: SupplierTemplate[] = [
     },
   },
   {
-    slug: "elonghotel",
+    slug: "eLonghotel",
     name: "eLong",
     codes: "Hotel ids from s_eLonghotel_master.",
     operations: {
@@ -561,8 +561,9 @@ export const SUPPLIERS: SupplierTemplate[] = [
   },
 ];
 
-const BY_SLUG = new Map(SUPPLIERS.map((s) => [s.slug, s]));
+/** Slugs are matched ignoring case, as OBLIX does (eLonghotel = elonghotel). */
+const BY_SLUG = new Map(SUPPLIERS.map((s) => [s.slug.toLowerCase(), s]));
 
 export function supplierTemplate(slug: string): SupplierTemplate | undefined {
-  return BY_SLUG.get(slug);
+  return BY_SLUG.get(slug.toLowerCase());
 }

@@ -57,13 +57,17 @@ Find out:
 
 ## 2. Choose the slug
 
-- Lower case, letters, digits and `-`. It must equal the supplier's slug in the
-  dashboard, and it appears in client URLs: `/connections/<slug>/availability`.
-- Use the name the caller already uses: the slug of `travelrobothotel_rate.py` is
-  `travelrobothotel`. cache-rate-supplier finds the connection by this name.
+- Letters, digits and `-`. The case is kept as written and matched ignoring case
+  (`eLonghotel` = `elonghotel` in client URLs, adapters and duplicates). It must equal the
+  supplier's slug in the dashboard, and it appears in client URLs:
+  `/connections/<slug>/availability`.
+- Use the name the caller already uses, with its case: the slug of
+  `travelrobothotel_rate.py` is `travelrobothotel`, of `eLonghotel_rate.py` `eLonghotel`.
+  cache-rate-supplier finds the connection by this name, and names the client's JSON
+  folder after it.
 - A supplier reached through an aggregator gets the aggregator as a suffix: Stuba through
   TravelgateX is `stuba-tgx`. The plain `stuba` stays free for Stuba's own API.
-- The folder is the slug with `-` written as `_` (`stuba_tgx`).
+- The folder is the slug in lower case with `-` written as `_` (`stuba_tgx`, `elonghotel`).
 - Slug and code cannot be changed in the dashboard. Renaming later needs an Alembic data
   migration (see `20261203_0013_stuba_tgx_slug.py`).
 

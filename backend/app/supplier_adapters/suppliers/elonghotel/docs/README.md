@@ -11,12 +11,14 @@ OBLIX's HTTP client (see the Verification log).
 Never save the user, app key or secret here: they belong in the dashboard (connection >
 Credentials).
 
-**The name:** everywhere else the supplier is `eLonghotel` (`s_eLonghotel_master`,
-`r_eLonghotel_hotel_list`, formatting_api's `eLonghotel`, the raw content folder).
-OBLIX slugs are lower case only (the dashboard turns `eLonghotel` into `elonghotel`),
-and OBLIX lower-cases the supplier in client URLs, so `/connections/eLonghotel/...`
-reaches this adapter too. MySQL table names on the server are case-sensitive: the master
-table is `s_eLonghotel_master`, exactly.
+**The name:** the slug is `eLonghotel`, the spelling used everywhere else
+(`s_eLonghotel_master`, `r_eLonghotel_hotel_list`, formatting_api's `eLonghotel`,
+cache-rate-supplier's `eLonghotel_rate.py` and its JSON folders). OBLIX keeps a slug's
+case and matches it ignoring case, so `/connections/eLonghotel/...` reaches this adapter
+too. The Python package is `elonghotel` (package names are lower case). Create the
+supplier in the dashboard with slug `eLonghotel`: left empty, the slug would be the code
+in lower case. MySQL table names on the server are case-sensitive: the master table is
+`s_eLonghotel_master`, exactly.
 
 ## Sources
 
@@ -154,7 +156,7 @@ on 2026-12-07).
 Availability:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/elonghotel/availability" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/eLonghotel/availability" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"Request": {"ArrivalDate": "2026-12-20", "DepartureDate": "2026-12-21",
        "HotelIds": "61790171", "NumberOfAdults": 1, "PaymentType": "All", "Options": "2"}}'
@@ -163,7 +165,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/elonghotel/availabilit
 Content:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/elonghotel/content" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/eLonghotel/content" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"Request": {"HotelId": "61790171"}}'
 ```
