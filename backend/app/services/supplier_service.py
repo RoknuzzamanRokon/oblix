@@ -178,6 +178,46 @@ class SupplierService:
         self.db.refresh(supplier)
         return supplier
 
+    def delete(self, supplier_id: int, actor: AdminContext) -> None:
+        """Delete a supplier entered by mistake (a wrong slug cannot be edited), with its
+        capabilities and allowed hosts. A supplier with connections is refused: they hold
+        clients' credentials; disable it instead. Request logs keep the slug as text."""
+        supplier = self.get(supplier_id)
+        connections = list(
+            self.db.scalars(
+                select(SupplierApiProfile.profile_code)
+                .where(SupplierApiProfile.supplier_id == supplier.id)
+                .order_by(SupplierApiProfile.profile_code)
+            )
+        )
+        if connections:
+            shown = ", ".join(connections[:5])
+            if len(connections) > 5:
+                shown += f" and {len(connections) - 5} more"
+            raise OblixError(
+                ErrorCode.CONFLICT,
+                f"Supplier {supplier.slug} has {len(connections)} connection(s) ({shown}). "
+                "A supplier with connections cannot be deleted; disable it instead.",
+                details={"connections": connections},
+            )
+        audit_service.record(
+            self.db,
+            AuditAction.SUPPLIER_DELETED,
+            actor=actor,
+            resource_type="supplier",
+            resource_id=supplier.id,
+            metadata={
+                "supplier_code": supplier.supplier_code,
+                "supplier_name": supplier.supplier_name,
+                "slug": supplier.slug,
+                "status": supplier.status,
+                "capabilities": [c.capability_code for c in supplier.capabilities],
+                "allowed_hosts": [h.host for h in supplier.allowed_hosts],
+            },
+        )
+        self.db.delete(supplier)
+        self.db.commit()
+
 
 def supplier_list_items(db: Session, suppliers: Sequence[Supplier]) -> list[SupplierListItem]:
     """Adds adapter status, host count and connection/client counts in one grouped query."""

@@ -13,6 +13,7 @@ class Perm(StrEnum):
     CLIENTS_WRITE = "clients.write"
     SUPPLIERS_READ = "suppliers.read"
     SUPPLIERS_WRITE = "suppliers.write"
+    SUPPLIERS_DELETE = "suppliers.delete"
     PROFILES_READ = "profiles.read"
     PROFILES_WRITE = "profiles.write"
     CREDENTIALS_READ = "credentials.read"
@@ -32,6 +33,7 @@ PERMISSION_DESCRIPTIONS: dict[Perm, str] = {
     Perm.CLIENTS_WRITE: "Create and update clients",
     Perm.SUPPLIERS_READ: "View suppliers and capabilities",
     Perm.SUPPLIERS_WRITE: "Create and update suppliers",
+    Perm.SUPPLIERS_DELETE: "Delete suppliers that have no connections (super admin only)",
     Perm.PROFILES_READ: "View connection profiles, endpoints and auth config",
     Perm.PROFILES_WRITE: "Create and update connection profiles, endpoints and auth config",
     Perm.CREDENTIALS_READ: "View credential names and masked status",
@@ -48,8 +50,8 @@ _READ = {p for p in Perm if p.value.endswith(".read")}
 ROLE_DEFINITIONS: dict[str, tuple[str, set[Perm]]] = {
     "super_admin": ("Full access", set(Perm)),
     "admin": (
-        "Manage everything except administrators and secret reveal",
-        set(Perm) - {Perm.ADMINS_WRITE, Perm.CREDENTIALS_REVEAL},
+        "Manage everything except administrators, secret reveal and supplier deletion",
+        set(Perm) - {Perm.ADMINS_WRITE, Perm.CREDENTIALS_REVEAL, Perm.SUPPLIERS_DELETE},
     ),
     "operator": (
         "Operate connections: profiles, credentials, tests",

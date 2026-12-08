@@ -16,6 +16,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { ActivityFeed } from "@/features/ActivityFeed";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { RequirePermission } from "@/features/auth/RequirePermission";
+import { DeleteSupplierCard } from "@/features/suppliers/DeleteSupplierCard";
 import { AdapterState } from "@/features/suppliers/SuppliersScreen";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { formatDate, formatRelative } from "@/lib/format";
@@ -92,6 +93,7 @@ export function SupplierDetail({ id }: { id: string }) {
             <HostsCard key={`hosts-${supplier.updated_at}`} supplier={supplier} onSaved={setData} />
             <ContractCard adapter={adapter} loading={!adapters.data} slug={supplier.slug} />
             <DetailsCard supplier={supplier} onSaved={setData} />
+            {can("suppliers.delete") ? <DeleteSupplierCard supplier={supplier} /> : null}
           </>
         }
         side={

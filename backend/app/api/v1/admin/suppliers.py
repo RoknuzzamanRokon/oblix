@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import DbSession, require_permission
 from app.core.permissions import Perm
@@ -26,6 +26,7 @@ router = APIRouter(prefix="/suppliers", tags=["admin-suppliers"])
 
 Reader = Annotated[AdminContext, Depends(require_permission(Perm.SUPPLIERS_READ))]
 Writer = Annotated[AdminContext, Depends(require_permission(Perm.SUPPLIERS_WRITE))]
+Deleter = Annotated[AdminContext, Depends(require_permission(Perm.SUPPLIERS_DELETE))]
 
 
 @router.get("", response_model=Page[SupplierListItem])
@@ -65,6 +66,13 @@ def update_supplier(
     supplier_id: int, body: SupplierUpdate, actor: Writer, db: DbSession
 ) -> SupplierDetail:
     return SupplierDetail.model_validate(SupplierService(db).update(supplier_id, body, actor))
+
+
+@router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_supplier(supplier_id: int, actor: Deleter, db: DbSession) -> Response:
+    """Super admins only; refused (409) while the supplier has connections."""
+    SupplierService(db).delete(supplier_id, actor)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/{supplier_id}/capabilities", response_model=SupplierDetail)

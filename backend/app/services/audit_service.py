@@ -31,6 +31,7 @@ class AuditAction(StrEnum):
     SUPPLIER_STATUS_CHANGED = "supplier.status_changed"
     SUPPLIER_CAPABILITIES_UPDATED = "supplier.capabilities_updated"
     SUPPLIER_ALLOWED_HOSTS_UPDATED = "supplier.allowed_hosts_updated"
+    SUPPLIER_DELETED = "supplier.deleted"
     TOKEN_CREATED = "token.created"
     TOKEN_REVOKED = "token.revoked"
     TOKEN_ROTATED = "token.rotated"
