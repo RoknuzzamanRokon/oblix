@@ -23,6 +23,9 @@ eLong answers HTTP 200 for its own errors, with the code and its reason in one s
 - H100999 (search error), A204010001 (timeout or system error), A203010201 (timeout),
   A101010014 (eLong's Redis down): eLong's own trouble (503), retryable. eLong asks for
   1-2 retries, not more, and fewer hotels for H100999.
+- Except H100999 "... Hotel information is empty!": a hotel eLong has no data for, the
+  same answer every time (11965081, 2026-12-08). It goes back to the client as it is:
+  no rates for that hotel, asking again does not help.
 - Any other code (H000005 no arrival date, H011002 unknown hotel ...) goes back to the
   client as it is: the request has to change.
 """
@@ -55,7 +58,10 @@ SUCCESS = "0"
 AUTH_CODES = frozenset({"A101010010", "A101010011", "A101010015"})
 IP_CODES = frozenset({"A101010012", "A101010013"})
 RATE_LIMIT_CODES = frozenset({"A201010001"})
-UNAVAILABLE_CODES = frozenset({"H100999", "A204010001", "A203010201", "A101010014"})
+SEARCH_ERROR = "H100999"
+UNAVAILABLE_CODES = frozenset({SEARCH_ERROR, "A204010001", "A203010201", "A101010014"})
+# In an H100999 reason: eLong has no data for the hotel (not trouble, not retryable).
+NO_HOTEL_DATA = "hotel information is empty"
 
 _DATA_KEYS = frozenset({"Request", "Version", "Local"})
 
@@ -122,6 +128,8 @@ def check_body(body: dict[str, Any]) -> None:
             supplier_code=code,
             supplier_message=reason,
         )
+    if code == SEARCH_ERROR and NO_HOTEL_DATA in reason.lower():
+        return
     if code in UNAVAILABLE_CODES:
         raise SupplierApiError(
             "eLong had an internal error or timed out; try again later (for H100999 "

@@ -12,9 +12,9 @@ Never save the user, app key or secret here: they belong in the dashboard (conne
 Credentials).
 
 **The name:** `elonghotel` in OBLIX (slug), in cache-rate-supplier
-(`elonghotel_rate.py`, its JSON folders) and in the master table `s_elonghotel_master`.
-The raw tables and content keep eLong's spelling (`r_eLonghotel_hotel_list`,
-formatting_api's `eLonghotel`; MySQL table names are case-sensitive on the server). OBLIX
+(`elonghotel_rate.py`, its JSON folders) and in the database (`s_elonghotel_master`,
+`r_elonghotel_hotel_list`; MySQL table names are case-sensitive on the server).
+formatting_api and the raw content folder still write `eLonghotel`. OBLIX
 slugs are lower case only (the dashboard turns `eLonghotel` into `elonghotel`), and
 OBLIX lower-cases the supplier in client URLs, so `/connections/eLonghotel/...` reaches
 this adapter too. For a few hours on 2026-12-07 the slug was `eLonghotel`: migration
@@ -183,6 +183,7 @@ whatever its content type.
 | `A101010012` IP not bound, `A101010013` access restricted | authentication failed: the server's IP address is not whitelisted |
 | `A201010001` calls too frequent | rate limit (429), retryable |
 | `H100999` search error, `A204010001` timeout or system error, `A203010201` timeout, `A101010014` eLong's Redis down | supplier error 503, retryable (eLong: retry 1-2 times, not more) |
+| `H100999` "... HotelIds:<id>Hotel information is empty!": eLong has no data for the hotel, the same answer every time (11965081, 2026-12-08, `HotelStatus` 0 in the hotel list) | returned to the client as it is: no rates, not retryable |
 | `H000005` / `H000006` (no or bad date), `H011002` (unknown hotel), any other code | returned to the client as it is |
 | HTTP 401 / 403 | authentication failed |
 | HTTP 429 / other | rate limit / supplier error with the status |
