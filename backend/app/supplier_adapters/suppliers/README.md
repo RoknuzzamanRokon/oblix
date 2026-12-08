@@ -76,7 +76,7 @@ Find out:
 | `slug`, `display_name` | step 2 |
 | `auth_types` | The first one is the default. `CUSTOM` when the adapter signs requests itself (most suppliers here) |
 | `credentials` | `CredentialRequirement(key, CredentialType, label)` for every secret the adapter reads |
-| `auth_settings` | `AuthSetting(key, label, required=..., pattern=..., default=...)` for non-secret per-connection values. A required one is asked when a connection is created, and a call without it fails with `CREDENTIAL_CONFIGURATION_ERROR` |
+| `auth_settings` | `AuthSetting(key, label, required=..., pattern=..., default=..., choices=...)` for non-secret per-connection values. A required one is asked when a connection is created, and a call without it fails with `CREDENTIAL_CONFIGURATION_ERROR`. `choices=(SettingChoice(value, description), ...)` limits it to a list, shown as a dropdown with each value's description (eLong's Search method) |
 | `operations` | `SupplierOperation.AVAILABILITY: availability.SPEC`, and the same for content |
 | `notes` | Base URL, allowed hosts, timeout advice, what the client sends: shown in the dashboard |
 | `ipv4_only` | `True` only when the supplier whitelists the server's IPv4 address |

@@ -85,7 +85,11 @@ export type AuthSetting = {
   pattern: string | null;
   /** What the adapter uses when an optional setting is empty. */
   default: string | null;
+  /** When not empty, the only values allowed, each with a short description: shown as a list. */
+  choices: SettingChoice[];
 };
+
+export type SettingChoice = { value: string; description: string };
 
 export type AuthView = {
   profile_id: number;

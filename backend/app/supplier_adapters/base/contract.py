@@ -40,6 +40,14 @@ class CredentialRequirement:
 
 
 @dataclass(frozen=True)
+class SettingChoice:
+    """One allowed value of a setting, with a short description for the dashboard."""
+
+    value: str
+    description: str = ""
+
+
+@dataclass(frozen=True)
 class AuthSetting:
     """A non-secret auth_config value the adapter reads, described for the dashboard.
 
@@ -57,6 +65,9 @@ class AuthSetting:
     pattern: str | None = None
     # What the adapter uses when an optional setting is not set (shown, not stored).
     default: str | None = None
+    # The only values allowed, when set: the dashboard offers them as a list, each with
+    # its description, and any other value is refused.
+    choices: tuple[SettingChoice, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -83,9 +83,14 @@ def checked_auth_config(
         cleaned[key] = value
     for setting in contract.auth_settings:
         value = cleaned.get(setting.key)
-        if value is None or setting.pattern is None:
+        if value is None:
             continue
-        if not re.fullmatch(setting.pattern, str(value)):
+        choices = [c.value for c in setting.choices]
+        if choices and str(value) not in choices:
+            raise _invalid(
+                f"{setting.label} ('{setting.key}') must be one of: {', '.join(choices)}."
+            )
+        if setting.pattern is not None and not re.fullmatch(setting.pattern, str(value)):
             raise _invalid(f"{setting.label} ('{setting.key}') is not valid. {setting.description}")
     missing = [s for s in contract.auth_settings if s.key in contract.missing_settings(cleaned)]
     if missing:

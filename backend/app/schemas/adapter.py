@@ -7,6 +7,11 @@ from pydantic import BaseModel
 from app.supplier_adapters.base.contract import AdapterContract, AuthSetting
 
 
+class SettingChoiceOut(BaseModel):
+    value: str
+    description: str
+
+
 class AuthSettingOut(BaseModel):
     """A non-secret connection setting the adapter reads (auth_config key)."""
 
@@ -16,6 +21,8 @@ class AuthSettingOut(BaseModel):
     required: bool
     pattern: str | None = None
     default: str | None = None
+    # Empty: any value (matching pattern). Otherwise the only values allowed.
+    choices: list[SettingChoiceOut] = []
 
     @classmethod
     def from_setting(cls, s: AuthSetting) -> AuthSettingOut:
@@ -26,6 +33,7 @@ class AuthSettingOut(BaseModel):
             required=s.required,
             pattern=s.pattern,
             default=s.default,
+            choices=[SettingChoiceOut(value=c.value, description=c.description) for c in s.choices],
         )
 
 

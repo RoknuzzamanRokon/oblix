@@ -46,6 +46,7 @@ class ElongAdapter(SupplierAdapter):
             CredentialRequirement(APP_KEY, CredentialType.API_KEY, "App key"),
             CredentialRequirement(SECRET, CredentialType.SECRET, "Secret key"),
         ),
+        auth_settings=(availability.SEARCH_METHOD_SETTING,),
         operations={
             SupplierOperation.AVAILABILITY: availability.SPEC,
             SupplierOperation.CONTENT: content.SPEC,
@@ -55,7 +56,9 @@ class ElongAdapter(SupplierAdapter):
             "(test, users start with Agent); allowed hosts api.elong.com, "
             "api-test.elong.com. eLong must whitelist the OBLIX server's IP address. "
             'Clients send {"Request": {...}} (Version 1.62 and Local en_US are added when '
-            "not sent). hotel.detail takes one hotel per call outside mainland China."
+            "not sent). hotel.detail takes one hotel per call outside mainland China. "
+            "Search method: hotel.detail for live searches (default), hotel.crawl.detail "
+            "for a connection that pre-fetches (cache runs)."
         ),
     )
 

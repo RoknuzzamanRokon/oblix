@@ -90,7 +90,7 @@ the account, method, timestamp and signature.
 
 | OBLIX operation | eLong method | Request | OBLIX adds | Refused without |
 |---|---|---|---|---|
-| `availability` | `hotel.detail` | `{"ArrivalDate", "DepartureDate", "HotelIds", ...}` | | `ArrivalDate`, `DepartureDate`, `HotelIds` |
+| `availability` | `hotel.detail`, or `hotel.crawl.detail` (connection setting) | `{"ArrivalDate", "DepartureDate", "HotelIds", ...}` | | `ArrivalDate`, `DepartureDate`, `HotelIds` |
 | `content` | `hotel.static.info` | `{"HotelId"}` | `Options` "1,2,3,4,5,6" | `HotelId` |
 
 ### availability
@@ -115,8 +115,11 @@ the account, method, timestamp and signature.
 - `Options`: `2` room names and details; `4` leaves out rate plans not for sale; `12`
   each rate plan's cancellation / guarantee result (`PrepayResult`, `GuaranteeResult`);
   without it the rules arrays are empty.
-- `hotel.crawl.detail` takes the same request, for pre-fetching (cached rates), with its
-  own rate limit; OBLIX uses `hotel.detail` (user's choice, 2026-12-07).
+- **Search method**, a connection setting (`search_method`, Settings in the dashboard):
+  `hotel.detail` (default) for real guests' searches, or `hotel.crawl.detail` for a
+  connection that pre-fetches (cache runs). eLong asks pre-fetching to use
+  `hotel.crawl.detail`: the same request and answer, with its own rate limit, so cache calls
+  do not use up the live search's. Content does not use the setting.
 - Answer: `{"Code": "0", "Result": {"Count", "Hotels": [{"HotelId", "LowRate",
   "CurrencyCode", "Rooms": [{"RoomId", "Name", "NameEn", "RatePlans": [...]}]}]},
   "Guid"}`.
@@ -217,3 +220,4 @@ whatever its content type.
 |---|---|---|
 | 2026-12-07 | hotel.detail with raw_content_create's production account from a PC (Python requests): The Westin Dhaka 61790171, 2026-12-20 to 12-21, 2 adults, Version 1.62, Options 2 | Code 0, 4.7 s, gzip, 465 KB: 16 rooms, 191 rate plans, all Prepay, USD, Status true; Member 236.26 / Cost 225.60 for the cheapest. Board only in `meals` |
 | 2026-12-07 | The adapter through OBLIX's HTTP client (SupplierHttpClient), same account: connection test, availability (same hotel, 1 adult), content, connection test with a wrong secret | connection test ok (1.7 s); availability Code 0, 3.8 s, 186 rate plans (lowest no meals 236.68 USD, breakfast 223.53 USD); content Code 0, 0.4 s, Detail / Suppliers / Images / Rooms; wrong secret: SUPPLIER_AUTH_FAILED, `A101010011` |
+| 2026-12-08 | hotel.crawl.detail and hotel.detail for The Westin Dhaka, same account; hotel.crawl.detail through cache-rate-supplier's get_min_rates, 48 BD hotels at 8 workers and 64 AE hotels at 16 | both Code 0, the same answer (212 / 228 rate plans, ~0.5 MB, ~4.5 s). crawl at 8 workers ~219 calls/min, no errors; at 16 `A201010001` on ~20% of calls, ~331/min after retries: the same limit as hotel.detail |
