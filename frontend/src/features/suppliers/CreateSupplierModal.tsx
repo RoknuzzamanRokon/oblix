@@ -51,7 +51,7 @@ export function CreateSupplierModal({ open, onClose }: { open: boolean; onClose:
         <Field
           label="Slug"
           htmlFor="supplier_slug"
-          hint="Used in client API URLs (/connections/{slug}/…) and to pick the adapter. The case is kept as written (eLonghotel) and matched ignoring case. Defaults to the code in lower-case."
+          hint="Used in client API URLs (/connections/{slug}/…) and to pick the adapter. Defaults to the code in lower-case."
         >
           <TextInput id="supplier_slug" className="font-mono" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="tbo" />
         </Field>

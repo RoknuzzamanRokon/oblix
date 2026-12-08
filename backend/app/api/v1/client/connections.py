@@ -100,18 +100,12 @@ def get_connection(
         method="GET",
         endpoint=request.url.path,
         operation="get_connection",
-        supplier_slug=result.supplier,
+        supplier_slug=supplier.lower()[:100],
         http_status=200,
         latency_ms=_ms(started),
         request_id=get_request_id(),
     )
     return result
-
-
-def _logged_slug(resolution: Resolution | None, typed: str) -> str:
-    """The supplier's slug as OBLIX spells it (eLonghotel) once it was found, else as typed
-    (lower case), so Live traffic shows one supplier under one name."""
-    return resolution.connection.supplier_slug if resolution is not None else typed
 
 
 def _resolve(
@@ -184,7 +178,6 @@ async def run_operation(
             )
             return response
 
-    resolution: Resolution | None = None
     try:
         resolution = await run_in_threadpool(_resolve, db, ctx, supplier, operation)
         outcome = await execute(resolution, operation, payload)
@@ -199,7 +192,7 @@ async def run_operation(
             method="POST",
             endpoint=endpoint,
             operation=operation.value,
-            supplier_slug=_logged_slug(resolution, slug),
+            supplier_slug=slug,
             http_status=exc.status_code,
             latency_ms=_ms(started),
             error_code=exc.code,
@@ -210,7 +203,7 @@ async def run_operation(
             "client operation failed",
             extra={
                 "client_id": ctx.client_id,
-                "supplier": _logged_slug(resolution, slug),
+                "supplier": supplier.lower(),
                 "operation": operation.value,
                 "code": exc.code,
                 "supplier_status": details.get("supplier_status"),
@@ -229,7 +222,7 @@ async def run_operation(
             method="POST",
             endpoint=endpoint,
             operation=operation.value,
-            supplier_slug=_logged_slug(resolution, slug),
+            supplier_slug=slug,
             http_status=500,
             latency_ms=_ms(started),
             error_code=ErrorCode.INTERNAL_ERROR,

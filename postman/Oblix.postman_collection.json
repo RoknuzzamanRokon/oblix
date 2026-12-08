@@ -1404,8 +1404,8 @@
       ]
     },
     {
-      "name": "eLong (eLonghotel)",
-      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples (61790171 = The Westin Dhaka): take real ones from `s_eLonghotel_master`. Send eLong's `data` object; OBLIX adds `Version` 1.62 and `Local` en_US when they are not sent, and the account, method, timestamp and signature.",
+      "name": "eLong (elonghotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples (61790171 = The Westin Dhaka): take real ones from `s_elonghotel_master`. Send eLong's `data` object; OBLIX adds `Version` 1.62 and `Local` en_US when they are not sent, and the account, method, timestamp and signature.",
       "item": [
         {
           "name": "availability",
@@ -1427,7 +1427,7 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/connections/eLonghotel/availability",
+              "raw": "{{baseUrl}}/api/v1/connections/elonghotel/availability",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1435,7 +1435,7 @@
                 "api",
                 "v1",
                 "connections",
-                "eLonghotel",
+                "elonghotel",
                 "availability"
               ]
             },
@@ -1463,7 +1463,7 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/connections/eLonghotel/content",
+              "raw": "{{baseUrl}}/api/v1/connections/elonghotel/content",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1471,7 +1471,7 @@
                 "api",
                 "v1",
                 "connections",
-                "eLonghotel",
+                "elonghotel",
                 "content"
               ]
             },

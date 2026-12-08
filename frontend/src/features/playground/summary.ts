@@ -4,7 +4,7 @@
  * prices, per currency and per hotel. summaryReaders.ts reads each supplier's answer.
  */
 
-import { readerOf, type Kind, type Reading } from "@/features/playground/summaryReaders";
+import { READERS, type Kind, type Reading } from "@/features/playground/summaryReaders";
 
 export type { Kind } from "@/features/playground/summaryReaders";
 
@@ -60,7 +60,7 @@ export type SummaryResult =
   | { state: "unreadable"; rule: string; notes: string[] };
 
 export function hasSummary(supplier: string, operation: string): boolean {
-  return operation === "availability" && readerOf(supplier) !== undefined;
+  return operation === "availability" && supplier in READERS;
 }
 
 function widen(range: Range | null, price: number, maxKnown: boolean): Range {
@@ -163,8 +163,8 @@ export function summarize(reading: Reading, asked: string[] | null): Summary {
 
 /** null when there is no reader for this supplier (or the operation is not availability). */
 export function summarizeAnswer(context: SummaryContext, data: unknown): SummaryResult | null {
-  const reader = readerOf(context.supplier);
-  if (reader === undefined || !hasSummary(context.supplier, context.operation)) return null;
+  if (!hasSummary(context.supplier, context.operation)) return null;
+  const reader = READERS[context.supplier];
   const about = { rule: reader.rule, notes: reader.notes ?? [] };
   let reading: Reading | null = null;
   try {

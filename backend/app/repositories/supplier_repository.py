@@ -21,8 +21,7 @@ class SupplierRepository:
         return self.db.scalar(select(Supplier).where(Supplier.supplier_code == code))
 
     def get_by_slug(self, slug: str) -> Supplier | None:
-        """The supplier whose slug is `slug`, ignoring case (eLonghotel = elonghotel)."""
-        return self.db.scalar(select(Supplier).where(func.lower(Supplier.slug) == slug.lower()))
+        return self.db.scalar(select(Supplier).where(Supplier.slug == slug))
 
     def search(
         self, *, search: str | None, status: str | None, offset: int, limit: int

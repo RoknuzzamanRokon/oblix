@@ -36,17 +36,16 @@ DEVELOPMENT_MODULES: tuple[str, ...] = ("app.supplier_adapters.suppliers.mock.ad
 
 
 def register[T: type[SupplierAdapter]](cls: T) -> T:
-    """Slugs are matched ignoring case: the registry is keyed by the slug in lower case."""
     slug = cls.contract.slug
-    existing = _REGISTRY.get(slug.lower())
+    existing = _REGISTRY.get(slug)
     if existing is not None and existing is not cls:
         raise RuntimeError(f"Adapter for slug {slug!r} is already registered.")
-    _REGISTRY[slug.lower()] = cls
+    _REGISTRY[slug] = cls
     return cls
 
 
 def unregister(slug: str) -> None:
-    _REGISTRY.pop(slug.lower(), None)
+    _REGISTRY.pop(slug, None)
 
 
 def load_builtin_adapters(*, include_development: bool = True) -> None:
@@ -65,12 +64,12 @@ def load_builtin_adapters(*, include_development: bool = True) -> None:
 
 
 def get_adapter(slug: str) -> SupplierAdapter | None:
-    cls = _REGISTRY.get(slug.lower())
+    cls = _REGISTRY.get(slug)
     return cls() if cls else None
 
 
 def get_contract(slug: str) -> AdapterContract | None:
-    cls = _REGISTRY.get(slug.lower())
+    cls = _REGISTRY.get(slug)
     return cls.contract if cls else None
 
 

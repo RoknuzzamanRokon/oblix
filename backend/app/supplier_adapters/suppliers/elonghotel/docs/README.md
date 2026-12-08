@@ -11,14 +11,14 @@ OBLIX's HTTP client (see the Verification log).
 Never save the user, app key or secret here: they belong in the dashboard (connection >
 Credentials).
 
-**The name:** the slug is `eLonghotel`, the spelling used everywhere else
-(`s_eLonghotel_master`, `r_eLonghotel_hotel_list`, formatting_api's `eLonghotel`,
-cache-rate-supplier's `eLonghotel_rate.py` and its JSON folders). OBLIX keeps a slug's
-case and matches it ignoring case, so `/connections/eLonghotel/...` reaches this adapter
-too. The Python package is `elonghotel` (package names are lower case). Create the
-supplier in the dashboard with slug `eLonghotel`: left empty, the slug would be the code
-in lower case. MySQL table names on the server are case-sensitive: the master table is
-`s_eLonghotel_master`, exactly.
+**The name:** `elonghotel` in OBLIX (slug), in cache-rate-supplier
+(`elonghotel_rate.py`, its JSON folders) and in the master table `s_elonghotel_master`.
+The raw tables and content keep eLong's spelling (`r_eLonghotel_hotel_list`,
+formatting_api's `eLonghotel`; MySQL table names are case-sensitive on the server). OBLIX
+slugs are lower case only (the dashboard turns `eLonghotel` into `elonghotel`), and
+OBLIX lower-cases the supplier in client URLs, so `/connections/eLonghotel/...` reaches
+this adapter too. For a few hours on 2026-12-07 the slug was `eLonghotel`: migration
+0015 wrote it back in lower case.
 
 ## Sources
 
@@ -150,13 +150,13 @@ the account, method, timestamp and signature.
 
 A client token with the Availability and Content scopes, of the connection's
 environment, in `$OBLIX_TOKEN`. The hotel id is an example (The Westin Dhaka): take
-real ones from `s_eLonghotel_master` (`hotel_id`, itt_rokon_mapping2; 1,617,453 hotels
-on 2026-12-07).
+real ones from `s_elonghotel_master` (`hotel_id`, itt_rokon_mapping2; 3,082,543 hotels
+on 2026-12-08).
 
 Availability:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/eLonghotel/availability" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/elonghotel/availability" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"Request": {"ArrivalDate": "2026-12-20", "DepartureDate": "2026-12-21",
        "HotelIds": "61790171", "NumberOfAdults": 1, "PaymentType": "All", "Options": "2"}}'
@@ -165,7 +165,7 @@ curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/eLonghotel/availabilit
 Content:
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/eLonghotel/content" \
+curl -s -X POST "http://127.0.0.1:8000/api/v1/connections/elonghotel/content" \
   -H "Authorization: Bearer $OBLIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"Request": {"HotelId": "61790171"}}'
 ```

@@ -11,12 +11,10 @@ from app.core.operations import SupplierOperation
 from app.db.enums import SupplierStatus
 from app.schemas.common import Name, UpperCode
 
-# The case is kept as written (eLonghotel); OBLIX matches slugs ignoring case (client URLs,
-# adapters, duplicates), so eLonghotel and elonghotel are the same supplier.
 Slug = Annotated[
     str,
     StringConstraints(
-        strip_whitespace=True, pattern=r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,98}[A-Za-z0-9])?$"
+        strip_whitespace=True, to_lower=True, pattern=r"^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$"
     ),
 ]
 
@@ -51,11 +49,7 @@ class SupplierCreate(BaseModel):
     supplier_code: UpperCode
     supplier_name: Name
     slug: Slug | None = Field(
-        default=None,
-        description=(
-            "URL/adapter key, case kept as written (matched ignoring case). Defaults to the "
-            "code in lower-case."
-        ),
+        default=None, description="URL/adapter key. Defaults to the code in lower-case."
     )
     description: str | None = Field(default=None, max_length=5000)
     status: SupplierStatus = SupplierStatus.ACTIVE

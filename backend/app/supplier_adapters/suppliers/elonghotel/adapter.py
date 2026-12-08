@@ -1,8 +1,7 @@
-"""eLong (Tongcheng-eLong open platform) supplier adapter, slug eLonghotel.
+"""eLong (Tongcheng-eLong open platform) supplier adapter.
 
 Listed in BUILTIN_MODULES, so the app loads it in every environment. Facts it relies on:
-docs/README.md. The slug keeps the spelling used everywhere else (s_eLonghotel_master);
-a Python package name is lower case, so the folder is elonghotel.
+docs/README.md.
 
     adapter.py      contract, routing and the connection test (this file)
     auth.py         the per-call md5 signature (no token)
@@ -39,7 +38,7 @@ CONNECTION_TEST_PAYLOAD = {"Request": {"PageIndex": 1, "PageSize": 1}}
 @register
 class ElongAdapter(SupplierAdapter):
     contract = AdapterContract(
-        slug="eLonghotel",
+        slug="elonghotel",
         display_name="eLong",
         auth_types=(AuthType.CUSTOM,),
         credentials=(
