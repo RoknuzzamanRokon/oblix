@@ -1,7 +1,9 @@
 "use client";
 
 import { Check, CircleStop, Copy, KeyRound, RotateCcw, Send } from "lucide-react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
@@ -18,6 +20,7 @@ import { curlSnippet, prettyJson, pythonSnippet } from "@/features/playground/co
 import { ResponseView } from "@/features/playground/ResponseView";
 import type { SummaryContext } from "@/features/playground/summary";
 import { OPERATIONS, SUPPLIERS, supplierTemplate, type Operation, type Stay } from "@/features/playground/templates";
+import { issuedTokenFor } from "@/features/tokens/issuedTokens";
 import type { ClientConnection, ClientConnectionList, ClientMe } from "@/types/client";
 
 /** Seconds the snippets wait: above the connection timeout (up to 90 s) and below nginx's 180 s. */
@@ -69,26 +72,31 @@ function supplierOptions(check: TokenCheck | null): SupplierOption[] {
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The page renders in the browser only: it needs today's date and this site's address. */
+/**
+ * The page renders in the browser only: it needs today's date and this site's address.
+ * ?client=<id> (the client page's Playground button) fills in the token issued for that client in this tab.
+ */
 export function PlaygroundScreen() {
   const mounted = useSyncExternalStore(
     noop,
     () => true,
     () => false,
   );
+  const clientId = Number(useSearchParams().get("client")) || null;
   return (
     <PageFrame crumbs={[{ label: "Playground" }]}>
       <PageHeader
         title="Playground"
         description="Send a client API request with a client token, as a client does, and see what the supplier answers."
       />
-      {mounted ? <Playground /> : <Loading rows={6} label="Loading the playground" />}
+      {mounted ? <Playground key={clientId ?? "none"} clientId={clientId} /> : <Loading rows={6} label="Loading the playground" />}
     </PageFrame>
   );
 }
 
-function Playground() {
-  const [token, setToken] = useState("");
+function Playground({ clientId }: { clientId: number | null }) {
+  const [issued] = useState(() => (clientId === null ? null : issuedTokenFor(clientId)));
+  const [token, setToken] = useState(issued?.raw ?? "");
   const [check, setCheck] = useState<TokenCheck | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -188,6 +196,15 @@ function Playground() {
     }
   }
 
+  // A filled-in token is checked straight away, so its client and connections show without a click.
+  const checkFilledIn = useEffectEvent(() => void checkToken());
+  const filledInChecked = useRef(false);
+  useEffect(() => {
+    if (!issued || filledInChecked.current) return;
+    filledInChecked.current = true;
+    checkFilledIn();
+  }, [issued]);
+
   /** What the Summary of the answer needs to know about this request. */
   const context: SummaryContext | null = body && {
     supplier: option.slug,
@@ -234,7 +251,14 @@ function Playground() {
 
   return (
     <>
-      <Card title="Client token" meta="Kept in this page only: not saved anywhere, and a reload clears it.">
+      <Card
+        title="Client token"
+        meta={
+          issued && token === issued.raw
+            ? `Filled in with ${issued.name} for ${issued.clientCode}, issued in this tab.`
+            : "Kept in this page only: not saved anywhere, and a reload clears it."
+        }
+      >
         <div className="flex flex-col gap-3">
           <form
             className="flex flex-wrap items-end gap-2"
@@ -259,6 +283,15 @@ function Playground() {
               {checking ? "Checking…" : "Check token"}
             </Button>
           </form>
+          {clientId !== null && !issued ? (
+            <p className="text-[13px] text-ink-subtle">
+              No token for this client was issued in this tab, and OBLIX keeps only a hash of earlier ones. Paste the client&apos;s token, or{" "}
+              <Link href={`/clients/${clientId}`} className="text-accent-text hover:underline">
+                issue one on the client page
+              </Link>{" "}
+              and open the Playground from there again.
+            </p>
+          ) : null}
           <ErrorBanner message={checkError} />
           {check ? (
             <div className="flex flex-col gap-2 text-[13px]">

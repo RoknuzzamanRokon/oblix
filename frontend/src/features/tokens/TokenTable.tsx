@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Chips, EnvBadge, Status } from "@/components/StatusPill";
 import { Button } from "@/components/ui/Button";
 import { Table, Td, Th, Tr, TwoLine } from "@/components/ui/Table";
+import { forgetIssuedToken, rememberIssuedToken } from "@/features/tokens/issuedTokens";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { formatDate, formatRelative } from "@/lib/format";
 import type { Token, TokenCreated } from "@/types/governance";
@@ -20,6 +21,7 @@ export function useTokenActions(reload: () => void) {
     setError(null);
     try {
       await apiFetch(`/api/v1/admin/tokens/${token.id}/revoke`, { method: "POST" });
+      forgetIssuedToken(token.id);
       reload();
     } catch (err) {
       setError(errorMessage(err));
@@ -30,7 +32,9 @@ export function useTokenActions(reload: () => void) {
     if (!window.confirm(`Rotate ${token.display_prefix}…? The old token is revoked now and the new one is shown once.`)) return;
     setError(null);
     try {
-      setCreated(await apiFetch<TokenCreated>(`/api/v1/admin/tokens/${token.id}/rotate`, { method: "POST" }));
+      const created = await apiFetch<TokenCreated>(`/api/v1/admin/tokens/${token.id}/rotate`, { method: "POST" });
+      rememberIssuedToken(created);
+      setCreated(created);
       reload();
     } catch (err) {
       setError(errorMessage(err));

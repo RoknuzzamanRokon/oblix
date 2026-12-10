@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { TokenCreated } from "@/types/governance";
 
-/** Shows a newly issued or rotated token exactly once. Nothing here is stored. */
+/** Shows a newly issued or rotated token exactly once. The copy this tab keeps for the Playground is in issuedTokens. */
 export function RawTokenModal({ created, onClose }: { created: TokenCreated | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
 
@@ -51,6 +51,9 @@ export function RawTokenModal({ created, onClose }: { created: TokenCreated | nu
           <p className="flex gap-2 rounded-lg border border-warn/25 bg-warn/10 px-3 py-2.5 text-[13px] text-warn">
             <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />
             Store it in the consuming application&apos;s secret store now. OBLIX keeps only a hash and cannot show it again.
+          </p>
+          <p className="text-[13px] text-ink-subtle">
+            This tab also keeps it for the client&apos;s Playground button, until you close the tab or sign out.
           </p>
           <div className="flex justify-end">
             <Button variant="primary" onClick={close}>

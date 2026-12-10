@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, KeyRound, Pencil, Plus } from "lucide-react";
+import { Activity, FlaskConical, KeyRound, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Card } from "@/components/Card";
@@ -58,6 +58,9 @@ export function ClientDetail({ id }: { id: string }) {
       ]}
       actions={
         <>
+          <ButtonLink href={`/playground?client=${client.id}`} icon={FlaskConical}>
+            Playground
+          </ButtonLink>
           <ButtonLink href={`/traffic?client=${client.id}`} icon={Activity}>
             Live traffic
           </ButtonLink>
