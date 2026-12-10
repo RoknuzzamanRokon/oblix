@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { rememberIssuedToken } from "@/features/tokens/issuedTokens";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import type { Paginated } from "@/types/api";
@@ -52,7 +51,6 @@ export function CreateTokenModal({
           expires_in_days: expiry === "never" ? null : Number(expiry),
         },
       });
-      rememberIssuedToken(created);
       setName("");
       onCreated(created);
     } catch (err) {

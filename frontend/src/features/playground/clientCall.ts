@@ -1,7 +1,16 @@
+import { CSRF_COOKIE, CSRF_HEADER, readCookie } from "@/lib/api";
+
 /**
- * Calls the client API with a client token, exactly as a client does: same-origin /api, the
- * bearer token, no admin session cookie. The token stays in the page; nothing stores it.
+ * Calls the client API, either exactly as a client does with a pasted token (same-origin /api,
+ * the bearer token, no admin session cookie; the token stays in the page, nothing stores it), or
+ * as one of a client's tokens by id: the admin session goes with it and OBLIX sends the request as
+ * that token, whose value it does not keep. The latter needs tokens.write and is audited.
  */
+
+/** Must match ACT_AS_TOKEN_HEADER in the backend's app/api/deps.py. */
+const ACT_AS_TOKEN_HEADER = "X-Oblix-Act-As-Token";
+
+export type ClientAuth = { token: string } | { tokenId: number };
 
 export type ClientReply = {
   status: number;
@@ -17,18 +26,26 @@ export type ClientReply = {
 
 export async function clientCall(
   path: string,
-  token: string,
+  auth: ClientAuth,
   init: { method?: "GET" | "POST"; body?: string; signal?: AbortSignal } = {},
 ): Promise<ClientReply> {
-  const headers = new Headers({ Accept: "application/json", Authorization: `Bearer ${token}` });
+  const method = init.method ?? "GET";
+  const headers = new Headers({ Accept: "application/json" });
+  if ("token" in auth) {
+    headers.set("Authorization", `Bearer ${auth.token}`);
+  } else {
+    headers.set(ACT_AS_TOKEN_HEADER, String(auth.tokenId));
+    const csrf = method === "GET" ? null : readCookie(CSRF_COOKIE);
+    if (csrf) headers.set(CSRF_HEADER, csrf);
+  }
   if (init.body !== undefined) headers.set("Content-Type", "application/json");
   const started = performance.now();
   const response = await fetch(path, {
-    method: init.method ?? "GET",
+    method,
     headers,
     body: init.body,
     signal: init.signal,
-    credentials: "omit",
+    credentials: "token" in auth ? "omit" : "same-origin",
     cache: "no-store",
   });
   const buffer = await response.arrayBuffer();

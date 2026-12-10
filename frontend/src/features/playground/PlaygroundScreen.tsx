@@ -15,13 +15,17 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
-import { clientCall, errorOf, type ClientReply } from "@/features/playground/clientCall";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { clientCall, errorOf, type ClientAuth, type ClientReply } from "@/features/playground/clientCall";
 import { curlSnippet, prettyJson, pythonSnippet } from "@/features/playground/code";
 import { ResponseView } from "@/features/playground/ResponseView";
 import type { SummaryContext } from "@/features/playground/summary";
 import { OPERATIONS, SUPPLIERS, supplierTemplate, type Operation, type Stay } from "@/features/playground/templates";
-import { issuedTokenFor } from "@/features/tokens/issuedTokens";
+import { buildQuery, useApi } from "@/lib/hooks/useApi";
+import type { Paginated } from "@/types/api";
 import type { ClientConnection, ClientConnectionList, ClientMe } from "@/types/client";
+import type { Token } from "@/types/governance";
+import type { Client } from "@/types/registry";
 
 /** Seconds the snippets wait: above the connection timeout (up to 90 s) and below nginx's 180 s. */
 const CLIENT_TIMEOUT = 120;
@@ -29,6 +33,8 @@ const CLIENT_TIMEOUT = 120;
 type TokenCheck = { me: ClientMe; connections: ClientConnection[] | null; connectionsError: string | null };
 type SupplierOption = { slug: string; name: string; operations: string[] | null; profile: string | null };
 type Language = "python" | "curl";
+/** A client's token, used by id through the admin session, or a pasted token. */
+type TokenSource = "client" | "paste";
 
 const noop = () => () => {};
 
@@ -74,7 +80,7 @@ function supplierOptions(check: TokenCheck | null): SupplierOption[] {
 
 /**
  * The page renders in the browser only: it needs today's date and this site's address.
- * ?client=<id> (the client page's Playground button) fills in the token issued for that client in this tab.
+ * ?client=<id> (the client page's Playground button) starts on that client's own tokens.
  */
 export function PlaygroundScreen() {
   const mounted = useSyncExternalStore(
@@ -95,11 +101,27 @@ export function PlaygroundScreen() {
 }
 
 function Playground({ clientId }: { clientId: number | null }) {
-  const [issued] = useState(() => (clientId === null ? null : issuedTokenFor(clientId)));
-  const [token, setToken] = useState(issued?.raw ?? "");
+  const { can } = useAuth();
+  // The server lets tokens.write call as a client's token; listing clients and tokens needs the reads.
+  const canUseClientTokens = can("tokens.write") && can("tokens.read") && can("clients.read");
+  const [source, setSource] = useState<TokenSource>(canUseClientTokens && clientId !== null ? "client" : "paste");
+  const [pickedClient, setPickedClient] = useState(clientId === null ? "" : String(clientId));
+  const [pickedToken, setPickedToken] = useState<number | null>(null);
+  const listing = canUseClientTokens && source === "client";
+  const clients = useApi<Paginated<Client>>(listing ? "/api/v1/admin/clients?page_size=100" : null);
+  const tokens = useApi<Paginated<Token>>(
+    listing && pickedClient ? `/api/v1/admin/clients/${pickedClient}/tokens${buildQuery({ active_only: "true", page_size: 100 })}` : null,
+  );
+  // useApi keeps the previous client's list while the next one loads: never offer those.
+  const clientTokens = (tokens.data?.items ?? []).filter((t) => String(t.client_id) === pickedClient);
+  const tokenId = source === "client" ? ((clientTokens.find((t) => t.id === pickedToken) ?? clientTokens[0])?.id ?? null) : null;
+
+  const [token, setToken] = useState("");
+  const auth: ClientAuth | null = source === "client" ? (tokenId === null ? null : { tokenId }) : token.trim() ? { token: token.trim() } : null;
   const [check, setCheck] = useState<TokenCheck | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const checkRun = useRef(0);
 
   const [supplier, setSupplier] = useState("");
   const [operation, setOperation] = useState<Operation>("availability");
@@ -150,16 +172,35 @@ function Playground({ clientId }: { clientId: number | null }) {
 
   const path = `/api/v1/connections/${encodeURIComponent(option.slug)}/${op}`;
   const url = `${window.location.origin}${path}`;
-  const snippetToken = tokenInCode && token.trim() ? token.trim() : null;
+  // A client's token is used by id: its value is not known here, so the code reads OBLIX_TOKEN.
+  const snippetToken = source === "paste" && tokenInCode && token.trim() ? token.trim() : null;
   const snippet = body
     ? (language === "python" ? pythonSnippet : curlSnippet)({ url, token: snippetToken, body, timeout: CLIENT_TIMEOUT })
     : `# Fix the body first. ${bodyError ?? ""}`;
-  const canSend = Boolean(token.trim()) && body !== null && !sending && (edited !== null || ids.length > 0);
+  const canSend = auth !== null && body !== null && !sending && (edited !== null || ids.length > 0);
+
+  /** Forgets the last check, and drops the answer of one still running. */
+  function clearCheck() {
+    checkRun.current += 1;
+    setCheck(null);
+    setCheckError(null);
+    setChecking(false);
+  }
 
   function changeToken(value: string) {
     setToken(value);
-    setCheck(null);
-    setCheckError(null);
+    clearCheck();
+  }
+
+  function chooseSource(value: TokenSource) {
+    setSource(value);
+    clearCheck();
+  }
+
+  function chooseClient(value: string) {
+    setPickedClient(value);
+    setPickedToken(null);
+    clearCheck();
   }
 
   function chooseSupplier(slug: string) {
@@ -172,17 +213,20 @@ function Playground({ clientId }: { clientId: number | null }) {
     setEdited(null);
   }
 
-  async function checkToken() {
+  async function checkToken(using: ClientAuth) {
+    const run = ++checkRun.current;
     setChecking(true);
     setCheckError(null);
     setCheck(null);
     try {
-      const me = await clientCall("/api/v1/client/me", token.trim());
+      const me = await clientCall("/api/v1/client/me", using);
+      if (run !== checkRun.current) return;
       if (!me.ok) {
         setCheckError(failure(me));
         return;
       }
-      const list = await clientCall("/api/v1/client/connections", token.trim());
+      const list = await clientCall("/api/v1/client/connections", using);
+      if (run !== checkRun.current) return;
       setCheck({
         me: me.json as ClientMe,
         connections: list.ok ? (list.json as ClientConnectionList).connections : null,
@@ -190,20 +234,19 @@ function Playground({ clientId }: { clientId: number | null }) {
       });
       setEdited(null);
     } catch {
-      setCheckError("Cannot reach the OBLIX API.");
+      if (run === checkRun.current) setCheckError("Cannot reach the OBLIX API.");
     } finally {
-      setChecking(false);
+      if (run === checkRun.current) setChecking(false);
     }
   }
 
-  // A filled-in token is checked straight away, so its client and connections show without a click.
-  const checkFilledIn = useEffectEvent(() => void checkToken());
-  const filledInChecked = useRef(false);
+  // A client's token is checked as soon as it is chosen (also when the token list arrives), so its
+  // client and connections show without a click. Like useApi, this fetch starts from an effect.
+  const checkChosen = useEffectEvent((id: number) => void checkToken({ tokenId: id }));
   useEffect(() => {
-    if (!issued || filledInChecked.current) return;
-    filledInChecked.current = true;
-    checkFilledIn();
-  }, [issued]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (tokenId !== null) checkChosen(tokenId);
+  }, [tokenId]);
 
   /** What the Summary of the answer needs to know about this request. */
   const context: SummaryContext | null = body && {
@@ -215,7 +258,7 @@ function Playground({ clientId }: { clientId: number | null }) {
   };
 
   async function send() {
-    if (!body || !context) return;
+    if (!body || !context || !auth) return;
     const controller = new AbortController();
     abort.current = controller;
     const stop = stopwatch(setElapsed);
@@ -224,7 +267,7 @@ function Playground({ clientId }: { clientId: number | null }) {
     setSendError(null);
     setReply(null);
     try {
-      const result = await clientCall(path, token.trim(), { method: "POST", body: JSON.stringify(body), signal: controller.signal });
+      const result = await clientCall(path, auth, { method: "POST", body: JSON.stringify(body), signal: controller.signal });
       sent.current += 1;
       setReply({ reply: result, name: `${option.slug}-${op}`, n: sent.current, context });
     } catch {
@@ -254,44 +297,101 @@ function Playground({ clientId }: { clientId: number | null }) {
       <Card
         title="Client token"
         meta={
-          issued && token === issued.raw
-            ? `Filled in with ${issued.name} for ${issued.clientCode}, issued in this tab.`
+          source === "client"
+            ? "OBLIX sends each call as the chosen token without showing its value; every call is in the audit log."
             : "Kept in this page only: not saved anywhere, and a reload clears it."
         }
       >
         <div className="flex flex-col gap-3">
+          {canUseClientTokens ? (
+            <div>
+              <Segmented
+                label="Token source"
+                options={[
+                  { value: "client", label: "Client's token" },
+                  { value: "paste", label: "Paste a token" },
+                ]}
+                value={source}
+                onChange={chooseSource}
+              />
+            </div>
+          ) : null}
           <form
             className="flex flex-wrap items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              void checkToken();
+              if (auth) void checkToken(auth);
             }}
           >
-            <div className="min-w-[260px] flex-1">
-              <Field label="Token" htmlFor="pg-token">
-                <PasswordInput
-                  id="pg-token"
-                  value={token}
-                  onChange={(e) => changeToken(e.target.value)}
-                  placeholder="oblix_..."
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </Field>
-            </div>
-            <Button type="submit" icon={KeyRound} disabled={!token.trim() || checking}>
+            {source === "client" ? (
+              <>
+                <div className="min-w-55 flex-1">
+                  <Field label="Client" htmlFor="pg-client">
+                    <Select id="pg-client" value={pickedClient} onChange={(e) => chooseClient(e.target.value)}>
+                      <option value="">Select client…</option>
+                      {clients.data?.items.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.client_code} — {c.client_name}
+                          {c.status === "active" ? "" : ` (${c.status})`}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+                <div className="min-w-65 flex-1">
+                  <Field label="Token" htmlFor="pg-token-id">
+                    <Select
+                      id="pg-token-id"
+                      value={tokenId ?? ""}
+                      disabled={clientTokens.length === 0}
+                      onChange={(e) => {
+                        setPickedToken(Number(e.target.value));
+                        clearCheck();
+                      }}
+                    >
+                      {clientTokens.length === 0 ? <option value="">{pickedClient && tokens.loading ? "Loading…" : "No active token"}</option> : null}
+                      {clientTokens.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.token_name} · {t.display_prefix}…
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              </>
+            ) : (
+              <div className="min-w-65 flex-1">
+                <Field label="Token" htmlFor="pg-token">
+                  <PasswordInput
+                    id="pg-token"
+                    value={token}
+                    onChange={(e) => changeToken(e.target.value)}
+                    placeholder="oblix_..."
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </Field>
+              </div>
+            )}
+            <Button type="submit" icon={KeyRound} disabled={!auth || checking}>
               {checking ? "Checking…" : "Check token"}
             </Button>
           </form>
-          {clientId !== null && !issued ? (
+          {source === "client" && pickedClient && tokens.data && !tokens.loading && clientTokens.length === 0 ? (
             <p className="text-[13px] text-ink-subtle">
-              No token for this client was issued in this tab, and OBLIX keeps only a hash of earlier ones. Paste the client&apos;s token, or{" "}
-              <Link href={`/clients/${clientId}`} className="text-accent-text hover:underline">
-                issue one on the client page
-              </Link>{" "}
-              and open the Playground from there again.
+              This client has no active token.{" "}
+              <Link href={`/clients/${pickedClient}`} className="text-accent-text hover:underline">
+                Issue one on the client page
+              </Link>
+              , then come back with its Playground button.
             </p>
           ) : null}
+          {clientId !== null && !canUseClientTokens ? (
+            <p className="text-[13px] text-ink-subtle">
+              Using a client&apos;s token here needs the permission to manage client tokens; paste the token instead.
+            </p>
+          ) : null}
+          <ErrorBanner message={source === "client" ? (clients.error ?? tokens.error) : null} />
           <ErrorBanner message={checkError} />
           {check ? (
             <div className="flex flex-col gap-2 text-[13px]">
@@ -438,8 +538,8 @@ function Playground({ clientId }: { clientId: number | null }) {
                   </Button>
                   <span className="text-[13px] text-ink-subtle tabular">Waiting for the supplier… {elapsed.toFixed(1)} s</span>
                 </>
-              ) : !token.trim() ? (
-                <span className="text-[13px] text-ink-subtle">Enter the token first.</span>
+              ) : !auth ? (
+                <span className="text-[13px] text-ink-subtle">{source === "client" ? "Choose a client token first." : "Enter the token first."}</span>
               ) : edited === null && ids.length === 0 ? (
                 <span className="text-[13px] text-ink-subtle">Enter at least one hotel id.</span>
               ) : null}
@@ -468,7 +568,12 @@ function Playground({ clientId }: { clientId: number | null }) {
                 onChange={setLanguage}
               />
               <label className="ml-auto flex items-center gap-2 text-[13px] text-ink-subtle">
-                <Switch checked={tokenInCode} onChange={setTokenInCode} label="Put the token in the code" />
+                <Switch
+                  checked={source === "paste" && tokenInCode}
+                  onChange={setTokenInCode}
+                  label="Put the token in the code"
+                  disabled={source === "client"}
+                />
                 Token in the code
               </label>
             </div>
@@ -476,7 +581,9 @@ function Playground({ clientId }: { clientId: number | null }) {
               {snippet}
             </pre>
             <p className="text-xs text-ink-subtle">
-              {tokenInCode
+              {source === "client"
+                ? "The code reads the token from the OBLIX_TOKEN environment variable: OBLIX does not keep a client token's value."
+                : snippetToken
                 ? "The code holds the real token: do not paste it where others can read it."
                 : "The code reads the token from the OBLIX_TOKEN environment variable, so it is safe to share."}{" "}
               The timeout is {CLIENT_TIMEOUT} s: above the connection timeout, so OBLIX answers first.

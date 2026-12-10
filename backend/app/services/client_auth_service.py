@@ -69,6 +69,32 @@ def authenticate_client(db: Session, authorization: str | None) -> ClientContext
         logger.info("client token rejected", extra={"reason": "unknown", "prefix": parsed.prefix})
         raise _invalid()
 
+    ctx = _context(token)
+    now = utcnow()
+    if token.last_used_at is None or now - token.last_used_at >= _LAST_USED_RESOLUTION:
+        token.last_used_at = now
+        db.commit()
+    return ctx
+
+
+def authenticate_as_token(db: Session, token_id: str) -> ClientContext:
+    """The admin Playground calling as one of a client's tokens, by id: OBLIX keeps no raw token.
+
+    The caller has already authenticated the administrator and checked the permission. The token
+    must be usable exactly as for a bearer call. last_used_at is left alone, so it keeps showing
+    the consuming application's own use.
+    """
+    try:
+        token = db.get(ClientApiToken, int(token_id))
+    except ValueError:
+        token = None
+    if token is None:
+        raise _invalid()
+    return _context(token)
+
+
+def _context(token: ClientApiToken) -> ClientContext:
+    """Refuses a revoked or expired token, or one whose client is not active."""
     now = utcnow()
     if token.revoked_at is not None:
         raise _invalid(ErrorCode.TOKEN_REVOKED, "The client token has been revoked.")
@@ -78,10 +104,6 @@ def authenticate_client(db: Session, authorization: str | None) -> ClientContext
     client = token.client
     if not client.is_active:
         raise OblixError(ErrorCode.CLIENT_DISABLED, "This client is not active.")
-
-    if token.last_used_at is None or now - token.last_used_at >= _LAST_USED_RESOLUTION:
-        token.last_used_at = now
-        db.commit()
 
     return ClientContext(
         client=client,

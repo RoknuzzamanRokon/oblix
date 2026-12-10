@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { LogoMark } from "@/components/shell/Logo";
-import { forgetIssuedTokens } from "@/features/tokens/issuedTokens";
 import { apiFetch, UNAUTHENTICATED_EVENT } from "@/lib/api";
 import type { AdminMe } from "@/types/auth";
 
@@ -63,7 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiFetch<void>("/api/v1/admin/auth/logout", { method: "POST" });
     } finally {
-      forgetIssuedTokens();
       setAdmin(null);
       router.replace("/login");
     }

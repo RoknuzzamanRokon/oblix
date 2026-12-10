@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/Feedback";
 import { Field, TextInput } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { forgetIssuedTokens } from "@/features/tokens/issuedTokens";
 import { apiFetch, errorMessage } from "@/lib/api";
 import type { LoginResponse } from "@/types/auth";
 
@@ -31,8 +30,6 @@ export function LoginForm() {
     setError(null);
     try {
       await apiFetch<LoginResponse>("/api/v1/admin/auth/login", { json: { email, password } });
-      // A session that expired in this tab may have left its tokens behind: not for this administrator.
-      forgetIssuedTokens();
       setPassword("");
       router.replace(safeNext(params.get("next")));
     } catch (err) {

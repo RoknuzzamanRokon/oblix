@@ -35,6 +35,7 @@ class AuditAction(StrEnum):
     TOKEN_CREATED = "token.created"
     TOKEN_REVOKED = "token.revoked"
     TOKEN_ROTATED = "token.rotated"
+    TOKEN_USED_BY_ADMIN = "token.used_by_admin"
     PROFILE_CREATED = "profile.created"
     PROFILE_UPDATED = "profile.updated"
     PROFILE_STATUS_CHANGED = "profile.status_changed"
