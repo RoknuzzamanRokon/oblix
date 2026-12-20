@@ -559,6 +559,36 @@ export const SUPPLIERS: SupplierTemplate[] = [
       },
     },
   },
+  {
+    slug: "oryxhotel",
+    name: "Oryx (TassPro)",
+    codes: master("oryxhotel"),
+    operations: {
+      availability: {
+        single: true,
+        stay: true,
+        build: (s) => ({
+          SearchParameter: {
+            HotelCode: first(s.ids),
+            Nationality: "AE",
+            Currency: "USD",
+            CheckInDate: s.checkIn,
+            CheckOutDate: s.checkOut,
+            Rooms: { Room: each(s.rooms, (i) => ({ RoomIdentifier: i + 1, Adult: s.adults })) },
+          },
+        }),
+        notes: [
+          "One hotel per call: OBLIX searches, then asks RoomDetails for the hotel found and answers its rooms (two TassPro calls).",
+          "DestinationCode is not needed with a HotelCode; a destination the hotel is not in hides it.",
+          "No hotel found: the answer is the search's (hotels.hotel empty).",
+        ],
+      },
+      content: {
+        single: true,
+        build: (s) => ({ hotelCode: first(s.ids) }),
+      },
+    },
+  },
 ];
 
 const BY_SLUG = new Map(SUPPLIERS.map((s) => [s.slug, s]));

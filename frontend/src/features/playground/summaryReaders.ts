@@ -578,4 +578,29 @@ export const READERS: Record<string, SupplierReader> = {
       return out.reading();
     },
   },
+
+  oryxhotel: {
+    rule: "Room only = mealCode RO, Bed & breakfast = mealCode BB (the meal name when mealCode is empty). Price = rooms.room[].price.net (gross + tax, per room for the stay), currency = monetary.currency.code. Only status Available counts.",
+    notes: [
+      "The answer is RoomDetails' when the hotel was found, else the search's (no rooms).",
+      "With more than one room, each offer is one room (roomIdentifier), not the whole booking.",
+    ],
+    read(data) {
+      if (!has(data, "hotel", "hotels", "errorInfo")) return null;
+      const out = new Answer();
+      const currency = text(at(data, "monetary", "currency", "code"));
+      const hotels = isObj(data.hotel) ? [data.hotel] : objs(at(data, "hotels", "hotel"));
+      for (const h of hotels) {
+        const id = out.hotel(h.code);
+        if (id === null) continue;
+        for (const room of objs(at(h, "rooms", "room"))) {
+          const code = text(room.mealCode);
+          const meal = text(room.meal);
+          const kind = code !== null ? kindOf(code, ["RO"], ["BB"]) : kindOf(meal, ["Room Only"], ["Bed and Breakfast"]);
+          out.offer(id, text(room.roomName), code ?? meal, kind, amount(at(room, "price", "net")), currency, text(room.status) === "Available");
+        }
+      }
+      return out.reading();
+    },
+  },
 };

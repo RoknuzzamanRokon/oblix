@@ -1480,6 +1480,84 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Oryx (TassPro) (oryxhotel)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples (548119 = Melody Queen Hotel by Aura, 4999 = Jumeirah Beach Hotel, Dubai): take real ones from `s_oryxhotel_master`. Send TassPro's own JSON; OBLIX adds the `ApiKey` header. TassPro lets in only whitelisted IP addresses: from any other address the call times out.",
+      "item": [
+        {
+          "name": "availability (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"SearchParameter\": {\n    \"HotelCode\": \"548119\",\n    \"CountryCode\": \"AE\",\n    \"Nationality\": \"AE\",\n    \"Currency\": \"USD\",\n    \"CheckInDate\": \"2027-01-20\",\n    \"CheckOutDate\": \"2027-01-21\",\n    \"Rooms\": {\n      \"Room\": [\n        {\n          \"RoomIdentifier\": 1,\n          \"Adult\": 1\n        }\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/oryxhotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "oryxhotel",
+                "availability"
+              ]
+            },
+            "description": "TassPro Search, then RoomDetails for the hotel found: one OBLIX call, two TassPro calls.\n\n- One `HotelCode` per call. `CheckInDate`, `CheckOutDate`, `Currency`, `Nationality` and\n  `Rooms.Room` are required. Dates `yyyy-MM-dd` (or with `T00:00:00`).\n- `DestinationCode` is not needed with a `HotelCode`; a destination the hotel is not in\n  hides it. `TassProInfo` changed nothing for this account.\n- Hotel found: RoomDetails' answer, `hotel.rooms.room[]` with `mealCode` (RO, BB, ...),\n  `price.net` (gross + tax, per room) and `status`. One Dubai hotel: 122 rooms, 167 KB.\n- No hotel found, or a search error: the search's answer (`hotels.hotel` empty, `errorInfo`)."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelCode\": \"4999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/oryxhotel/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "oryxhotel",
+                "content"
+              ]
+            },
+            "description": "TassPro HotelInfo, one hotel per call (`hotelCode`, or `systemId`: the same field).\nA hotel TassPro has no data for answers `isSuccess` false, `statusCode` 404."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
