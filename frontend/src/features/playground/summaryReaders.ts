@@ -603,4 +603,29 @@ export const READERS: Record<string, SupplierReader> = {
       return out.reading();
     },
   },
+  hyperguestdirect: {
+    rule: "Room only = board RO, Bed & breakfast = board BB. Price = ratePlans[].prices.net.price (the room for the whole stay), currency = prices.net.currency. A rate plan counts when it is immediate (isImmediate) and the room type has rooms left.",
+    notes: [
+      "Each hotel answers in its own currency.",
+      "With more than one room, each offer is one room (searchedPax), not the whole booking.",
+    ],
+    read(data) {
+      if (!has(data, "results")) return null;
+      const out = new Answer();
+      for (const h of objs(data.results)) {
+        const id = out.hotel(h.propertyId);
+        if (id === null) continue;
+        for (const room of objs(h.rooms)) {
+          const left = room.numberOfAvailableRooms;
+          const available = typeof left !== "number" || left > 0;
+          for (const plan of objs(room.ratePlans)) {
+            const board = text(plan.board);
+            const net = at(plan, "prices", "net");
+            out.offer(id, text(room.roomName), board, kindOf(board, ["RO"], ["BB"]), amount(at(net, "price")), text(at(net, "currency")), available && plan.isImmediate !== false);
+          }
+        }
+      }
+      return out.reading();
+    },
+  },
 };

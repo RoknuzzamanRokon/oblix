@@ -30,6 +30,7 @@ BUILTIN_MODULES: tuple[str, ...] = (
     "app.supplier_adapters.suppliers.didahotel.adapter",
     "app.supplier_adapters.suppliers.elonghotel.adapter",
     "app.supplier_adapters.suppliers.oryxhotel.adapter",
+    "app.supplier_adapters.suppliers.hyperguestdirect.adapter",
 )
 
 # Registered only outside production.

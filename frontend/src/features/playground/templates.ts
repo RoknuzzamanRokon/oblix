@@ -589,6 +589,31 @@ export const SUPPLIERS: SupplierTemplate[] = [
       },
     },
   },
+  {
+    slug: "hyperguestdirect",
+    name: "HyperGuest (direct)",
+    codes: master("hyperguestdirect"),
+    operations: {
+      availability: {
+        stay: true,
+        build: (s) => ({
+          checkIn: s.checkIn,
+          nights: s.nights,
+          guests: each(s.rooms, () => String(s.adults)).join("."),
+          customerNationality: "IQ",
+          hotelIds: s.ids.join(","),
+        }),
+        notes: [
+          'guests: rooms separated by ".", each the adults then "-" and the children\'s ages separated by ",": "2-5,8.1".',
+          "At most 250 hotels per call; each hotel answers in its own currency.",
+        ],
+      },
+      content: {
+        single: true,
+        build: (s) => ({ hotelId: first(s.ids) }),
+      },
+    },
+  },
 ];
 
 const BY_SLUG = new Map(SUPPLIERS.map((s) => [s.slug, s]));

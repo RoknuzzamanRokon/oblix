@@ -1558,6 +1558,84 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "HyperGuest (direct) (hyperguestdirect)",
+      "description": "A client token with the Availability and Content scopes, of the connection's environment, in `{{oblixToken}}`. The hotel ids are examples (78784 = Amwaj Rotana, 72786 = Millennium Plaza Downtown Hotel, Dubai): take real ones from `s_hyperguestdirect_master`. Send HyperGuest's own parameters; OBLIX adds the `Authorization: Bearer` token.",
+      "item": [
+        {
+          "name": "availability (up to 250 hotels)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkIn\": \"2027-05-13\",\n  \"nights\": 1,\n  \"guests\": \"2\",\n  \"customerNationality\": \"IQ\",\n  \"hotelIds\": \"78784,72786\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/hyperguestdirect/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "hyperguestdirect",
+                "availability"
+              ]
+            },
+            "description": "HyperGuest Search API 2.0: OBLIX puts the keys in the query string of a POST without a body.\n\n- `checkIn` (YYYY-MM-DD, not before today), `nights`, `guests` and `hotelIds` are required;\n  `customerNationality` is optional.\n- `hotelIds`: comma-separated, or a list. At most 250 per call (250 hotels: about 14 MB, 18 s).\n- `guests`: rooms separated by `.`; each room is the adults, then `-` and the children's ages\n  separated by `,`. `2-5,8.1` = 2 adults with children of 5 and 8, and 1 adult.\n- The answer is HyperGuest's: `results[].rooms[].ratePlans[]` with `board` (RO, BB, HB, AI)\n  and `prices.net.price` for the stay. Each hotel answers in its own currency."
+          },
+          "response": []
+        },
+        {
+          "name": "content (one hotel per call)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": \"72786\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/connections/hyperguestdirect/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "connections",
+                "hyperguestdirect",
+                "content"
+              ]
+            },
+            "description": "HyperGuest static data: `GET https://hg-static.hyperguest.com/{hotelId}/property-static.json`.\nExactly one key, `hotelId` (digits). An unknown id is a SUPPLIER_API_ERROR that is not retryable."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
