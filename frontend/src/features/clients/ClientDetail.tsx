@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/Switch";
 import { ActivityFeed } from "@/features/ActivityFeed";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { RequirePermission } from "@/features/auth/RequirePermission";
+import { DeleteClientCard } from "@/features/clients/DeleteClientCard";
 import { ConnectionTable } from "@/features/connections/ConnectionsScreen";
 import { CreateConnectionModal } from "@/features/connections/CreateConnectionModal";
 import { CreateTokenModal } from "@/features/tokens/CreateTokenModal";
@@ -98,6 +99,7 @@ export function ClientDetail({ id }: { id: string }) {
             <ClientConnections clientId={client.id} />
             {can("tokens.read") ? <ClientTokens clientId={client.id} version={tokenVersion} /> : null}
             <DetailsCard client={client} onSaved={setData} />
+            {can("clients.delete") ? <DeleteClientCard client={client} /> : null}
           </>
         }
         side={

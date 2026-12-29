@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ErrorCode, OblixError
 from app.db.base import utcnow
+from app.db.enums import ClientStatus
 from app.db.models.client import Client
+from app.db.models.connection_test import ConnectionTestLog
 from app.db.models.profile import SupplierApiProfile
+from app.db.models.request_log import ClientRequestLog
 from app.db.models.token import ClientApiToken
 from app.repositories.client_repository import ClientRepository
 from app.schemas.client import ClientCreate, ClientListItem, ClientOut, ClientUpdate, ClientUsage
@@ -19,6 +22,7 @@ from app.services import audit_service
 from app.services.audit_service import AuditAction
 from app.services.auth_service import AdminContext
 from app.services.changes import apply_changes
+from app.supplier_adapters.base.auth import invalidate_cached_tokens
 
 
 class ClientService:
@@ -85,6 +89,71 @@ class ClientService:
             )
             self.db.commit()
         return client
+
+    def delete(self, client_id: int, confirm: str, actor: AdminContext) -> None:
+        """Permanently delete a disabled client with everything it owns: connections (with
+        their credentials, endpoints and auth settings), connection tests, API tokens and
+        request logs. `confirm` must be the client code. Audit logs are kept."""
+        # Locked (MySQL), so the client cannot be re-enabled while it is being deleted.
+        client = self.db.get(Client, client_id, with_for_update=True)
+        if client is None:
+            raise OblixError(ErrorCode.NOT_FOUND, "Client not found.")
+        if confirm != client.client_code:
+            raise OblixError(
+                ErrorCode.VALIDATION_ERROR, "The confirmation does not match the client code."
+            )
+        if client.status != ClientStatus.DISABLED.value:
+            raise OblixError(
+                ErrorCode.CONFLICT,
+                f"Client {client.client_code} is {client.status}. "
+                "Only a disabled client can be deleted; disable it first.",
+            )
+        profiles = self.db.execute(
+            select(SupplierApiProfile.id, SupplierApiProfile.profile_code)
+            .where(SupplierApiProfile.client_id == client.id)
+            .order_by(SupplierApiProfile.profile_code)
+        ).all()
+        profile_ids = [p.id for p in profiles]
+
+        def count(model: type[ClientApiToken] | type[ClientRequestLog]) -> int:
+            stmt = select(func.count()).select_from(model).where(model.client_id == client.id)
+            return int(self.db.scalar(stmt) or 0)
+
+        audit_service.record(
+            self.db,
+            AuditAction.CLIENT_DELETED,
+            actor=actor,
+            client_id=client.id,
+            resource_type="client",
+            resource_id=client.id,
+            metadata={
+                "client_code": client.client_code,
+                "client_name": client.client_name,
+                "connection_count": len(profiles),
+                "connections": [p.profile_code for p in profiles[:50]],
+                "issued_count": count(ClientApiToken),
+                "request_log_count": count(ClientRequestLog),
+            },
+        )
+        try:
+            # Children first: these foreign keys are RESTRICT. Credentials, endpoints and auth
+            # settings go with their connection (ON DELETE CASCADE).
+            for stmt in (
+                delete(ClientRequestLog).where(ClientRequestLog.client_id == client.id),
+                delete(ConnectionTestLog).where(ConnectionTestLog.profile_id.in_(profile_ids)),
+                delete(ClientApiToken).where(ClientApiToken.client_id == client.id),
+                delete(SupplierApiProfile).where(SupplierApiProfile.client_id == client.id),
+                delete(Client).where(Client.id == client.id),
+            ):
+                self.db.execute(stmt, execution_options={"synchronize_session": False})
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise OblixError(
+                ErrorCode.CONFLICT, "The client changed while it was being deleted. Try again."
+            ) from exc
+        for profile_id in profile_ids:
+            invalidate_cached_tokens(profile_id)
 
 
 def client_list_items(db: Session, clients: Sequence[Client]) -> list[ClientListItem]:

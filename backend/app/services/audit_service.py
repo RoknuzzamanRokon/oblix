@@ -26,6 +26,7 @@ class AuditAction(StrEnum):
     CLIENT_CREATED = "client.created"
     CLIENT_UPDATED = "client.updated"
     CLIENT_STATUS_CHANGED = "client.status_changed"
+    CLIENT_DELETED = "client.deleted"
     SUPPLIER_CREATED = "supplier.created"
     SUPPLIER_UPDATED = "supplier.updated"
     SUPPLIER_STATUS_CHANGED = "supplier.status_changed"
