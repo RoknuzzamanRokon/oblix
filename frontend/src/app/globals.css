@@ -199,3 +199,24 @@ textarea::placeholder {
   .row-in { animation: none; }
   .flow-spin { animation: none; }
 }
+
+/* Sign-in page: orbiting clients and suppliers around the OBLIX core. */
+@keyframes oblix-orbit {
+  to { transform: rotate(360deg); }
+}
+.orbit {
+  animation-name: oblix-orbit;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes oblix-ripple {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.orbit-ripple {
+  animation: oblix-ripple 4.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit { animation: none; }
+  .orbit-ripple { animation: none; opacity: 0; }
+}
